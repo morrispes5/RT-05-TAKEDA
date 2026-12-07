@@ -22,7 +22,7 @@ Git root adalah folder `RT-05-TAKEDA/`, bukan folder induk `RT X TAKEDA`. Semua 
 
 ## Yang tidak berubah
 
-- Produk: RT05 TAKEDA, singkatan Taman Kedaung. Ketua: Agus Ferdiansyah. Bendahara Mas Wirawan (ADR43). Sekretaris belum dipublikasikan. **Urutan aktif (ADR45, 27 Okt 2026): M17 penyesuaian rapat → M18 keuangan fleksibel → M19 tombol panik → M16 production → M20 iPhone (PWA).** Rencana M19 ada di `docs/M19_PLAN.md`; ketentuan fitur ADR43 tetap berlaku. Jangan mengarang nama, kontak, tahun kegiatan, jumlah warga, atau fakta RT.
+- Produk: RT05 TAKEDA, singkatan Taman Kedaung. Ketua: Agus Ferdiansyah. Bendahara Mas Wirawan (ADR43). Sekretaris belum dipublikasikan. **Urutan (ADR45, diperbarui ADR62 7 Des 2026): M17, M18 passed; M16 production berjalan sejak 8 Nov; sisa M19 uji HP nyata dan M16.9/M16.10, lalu pelatihan pengurus/warga dan launching resmi. M20 iPhone dibatalkan.** Rencana M19 ada di `docs/M19_PLAN.md`; ketentuan fitur ADR43 tetap berlaku. Jangan mengarang nama, kontak, tahun kegiatan, jumlah warga, atau fakta RT.
 - Website publik tanpa akun. Login web hanya CMS Artikel dan Dokumentasi. Desain diterima: navy/kuning/sky, logo gapura, font, foto asli, layout. Jangan ganti dengan desain generik.
 - Warga, rumah, keluarga, pengaduan, aspirasi, agenda, iuran, kas, token, dan notifikasi dilayani mobile.
 - Iuran Rp75.000 per rumah per bulan, dibayar offline, dicatat pengurus. Tidak ada tombol bayar, dompet, QRIS, checkout, atau webhook pembayaran. Nominal tagihan adalah snapshot periode; tarif baru tidak mengubah tagihan lama.

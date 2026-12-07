@@ -1087,3 +1087,25 @@ Keputusan:
 Akibat: migrasi M07 memasang ulang trigger untuk dua tabelnya bila fungsi pengaman sudah ada (kasus rollback M07 lalu
 migrate). Tes yang memang membuang baris memakai `TestCase::hapusPermanen()`. Production belum berubah sampai PR digabung
 dan migrasi dijalankan atas izin pemilik.
+
+### ADR62 — M20 iPhone (PWA) dibatalkan; saklar tombol panik dinyalakan operator atas perintah pemilik (7 Des 2026)
+
+Konteks: Senin 7 Des 2026 pemilik memeriksa status proyek setelah ±3 minggu tanpa pengembangan (commit terakhir `main`
+`0e4c487`, 17 Nov). Pemilik: M20 iPhone "kita coret, jadi kita nggak pakai iPhone"; tombol panik "harusnya kan nyala",
+lalu memerintahkan agent menyalakannya.
+
+Keputusan:
+
+1. **M20 dibatalkan.** Aplikasi RT05 hanya untuk Android (APK). Tidak ada versi iPhone, PWA, atau iOS yang dibangun.
+   Menggantikan ADR43 butir 9 dan posisi M20 pada urutan ADR45. Sisa sebelum launching resmi: tutup M19 (uji HP nyata) dan
+   M16 (M16.9 cadangan offsite + latihan restore, M16.10), lalu pelatihan pengurus dan warga.
+2. **Saklar `darurat.fitur` dinyalakan** 7 Des 2026 11.19 WIB (versi 7 → 8). Sebelumnya saklar dimatikan akun pengurus
+   lewat aplikasi pada 14 Nov 16.21 WIB (setelah dinyalakan 15.43 WIB) dan tidak dinyalakan lagi; bukan bug dan bukan akibat
+   deploy. Agent tidak memegang sandi pengurus, jadi perubahan dilakukan dengan satu pernyataan SQL yang meniru
+   `Emergencies::configure`: penjaga versi 7 + nilai lama, versi naik, dan satu baris `audit_logs`
+   `darurat.fitur_diubah` dengan `actor_id` NULL dan `safe_diff` `{aktif: true, jalur: operator}`. Aktor pengurus tidak
+   dipalsukan. Ini pengecualian sekali atas aturan production butir 5 (HANDOFF) karena perintah langsung pemilik;
+   perubahan saklar berikutnya tetap lewat Lainnya di akun pengurus.
+3. Env server tidak diubah (`RT05_PANIC_ENABLED=true`, `RT05_PANIC_AUDIENCE=all` sejak ADR59 dan pindah hosting 9 Nov).
+   Tombol tampil di HP setelah aplikasi memuat ulang status. **M19 tetap belum passed** (bunyi alarm saat HP terkunci dan
+   aplikasi tertutup belum dibuktikan di HP nyata).
