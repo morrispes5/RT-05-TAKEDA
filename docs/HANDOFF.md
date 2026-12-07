@@ -4,7 +4,21 @@ Dokumen hidup untuk agent AI dan manusia yang melanjutkan pekerjaan. Isinya stat
 pertanyaan untuk pemilik, dan cara kerja operasional yang tidak terlihat dari kode. **Perbarui bagian 2–6 setiap kali
 menutup sesi.** Sumber kebenaran status tetap [PROGRESS.md](PROGRESS.md); keputusan ada di [DECISIONS.md](DECISIONS.md).
 
-Terakhir diperbarui: **Jumat 6 November 2026 ±18.00 WIB** (**baca "LANJUTKAN DARI SINI" dulu**; 5432 ditolak Biznet; jembatan WebSocket ADR55 lulus uji awal; Imunify360 hanya menantang IP VPN/WARP; staging tetap `33a25f8`, APK 1028). **Baca bagian 0 dulu.**
+Terakhir diperbarui: **Senin 7 Desember 2026 ±11.30 WIB** (baca "LANJUTKAN DARI SINI — 7 Des" di bawah lebih dulu).
+
+## LANJUTKAN DARI SINI — Senin 7 Desember 2026
+
+- Production `rt05takeda.com` sehat (rincian PROGRESS 7 Des). Hosting menjalankan berkas server dari `0e4c487` (deploy
+  17 Nov 12.09 WIB); APK terbaru **1033**. `main` tidak berubah sejak 17 Nov selain dokumen ini.
+- **Tombol panik dinyalakan lagi** 7 Des 11.19 WIB (ADR62). Selanjutnya saklar hanya diubah pengurus lewat Lainnya.
+  Alarm berbunyi di HP semua warga: jangan alarm uji tanpa izin pemilik per kejadian.
+- **M20 iPhone dibatalkan** (ADR62). Aplikasi hanya Android.
+- Sisa sebelum launching resmi, urut prioritas: (1) pemilik mengisi secret cadangan harian di repo operasi privat → agent cek
+  run pertama + latihan restore (M16.9); (2) migrasi ADR61 di Neon production (rencana + branch cadangan + izin); (3) uji
+  HP nyata M19 (`docs/UJI_HP_M19.md`) lalu tutup M19; (4) M16.10; (5) pelatihan pengurus dan warga (workshop pemilik),
+  lalu launching resmi.
+- Checkout lokal `RT-05-TAKEDA` di PC pemilik masih basi (`c91192f`, 25 Okt) dan berisi perubahan belum di-commit:
+  jangan kerja di sana; baca `main` lewat API GitHub.
 
 **6 Nov 2026 (sore) — jalur baru: jembatan WebSocket (ADR55).** Biznet menolak membuka 5432 (T744194: hanya VPS).
 Neon menerima PostgreSQL lewat `wss://.../v2` port 443; jembatan `infra/shared/neon-ws-bridge.php` lulus uji di hosting

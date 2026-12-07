@@ -1,5 +1,10 @@
 # Roadmap eksekusi — M00 sampai M20
 
+## Pembaruan 7 Desember 2026 (ADR62)
+
+**M20 iPhone dibatalkan**: aplikasi hanya Android. Production berjalan sejak soft launch 8 Nov. Sisa sebelum launching
+resmi: uji HP nyata M19, M16.9 (cadangan offsite + latihan restore), M16.10, lalu pelatihan pengurus dan warga.
+
 ## Prioritas aktif — 27 Oktober 2026 (ADR45)
 
 Pemilik mendahulukan **M19 tombol panik sebelum M16**: M17 → M18 → **M19** → M16 → M20.
@@ -401,7 +406,7 @@ selesai/palsu; pelapor dapat membatalkan; peringatan + nonaktif setelah 3 penyal
 
 **Gate:** uji HP nyata (bunyi di layar terkunci, aplikasi tertutup); batas laju; audit; teks peringatan bukan pengganti 112.
 
-## M20 — Dukungan iPhone lewat PWA (ADR43 butir 9)
+## M20 — Dukungan iPhone lewat PWA (ADR43 butir 9) — **dibatalkan 7 Des 2026 (ADR62)**
 
 **Scope:** versi web aplikasi warga/pengurus yang dapat dipasang di layar utama iPhone (Safari); login, iuran, layanan,
 notifikasi web (iOS 16.4+ setelah dipasang); tanpa Apple Developer berbayar.

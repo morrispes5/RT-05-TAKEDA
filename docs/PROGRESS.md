@@ -1,5 +1,25 @@
 # Progress — RT05 TAKEDA
 
+## Cek status, tombol panik dinyalakan, M20 dibatalkan (ADR62) — Senin 7 Desember 2026
+
+Pemeriksaan baca-saja setelah ±3 minggu tanpa pengembangan (`main` `0e4c487`, commit terakhir 17 Nov).
+
+- **Catatan yang tertinggal:** PR #132 merge 17 Nov 11.21 WIB (bukan "belum merge" seperti bagian 16 Nov di bawah). Berkas
+  server PR #128 + #132 dideploy ke hosting 17 Nov 12.00–12.11 WIB (cadangan branch Neon
+  `cadangan-sebelum-deploy-pr132-20261117`, berkas lama di `~/rt05/rollback-pr132/`). **Migrasi ADR61 belum dijalankan** di
+  Neon production (37 migrasi, trigger `rt05_larang_hapus` belum ada).
+- **Production sehat:** `/health/ready` = ready (database ok), beranda, `/aplikasi`, `/unduh/versi.json` (APK 1033) dan
+  pratinjau Vercel 200. Penjadwal berjalan (tagihan Desember dibuat 1 Des, rotasi token mingguan terakhir 6 Des).
+  `failed_jobs` 0, outbox gagal 0, view `rt05_finance_violations` dan `rt05_konfirmasi_violations` 0. Database 13 MB.
+- **Pemakaian:** puncak saat soft launch 8 Nov; aktivitas tulis/login manusia terakhir 21 Nov. Adopsi akun dan pencatatan
+  iuran lewat aplikasi masih rendah. Angka rinci tidak ditulis di repo publik.
+- **Tombol panik:** saklar `darurat.fitur` ternyata `aktif:false` sejak dimatikan akun pengurus di aplikasi 14 Nov 16.21 WIB.
+  Atas perintah pemilik dinyalakan 11.19 WIB (versi 8) lewat SQL yang meniru `Emergencies::configure` + baris audit
+  aktor NULL (ADR62 butir 2). Env server tidak diubah. Verifikasi akhir = tombol tampil di HP pengurus/warga.
+- **M20 dibatalkan** (ADR62 butir 1): ROADMAP, tabel status, skill init diperbarui.
+- **Belum:** cadangan harian di repo operasi privat masih dilewati (secret belum diisi pemilik), migrasi ADR61, uji HP nyata
+  M19, M16.10. Berikutnya menurut pemilik: pelatihan (workshop) pengurus dan warga, lalu launching resmi.
+
 ## Review keamanan + bug backend, pengaman hapus permanen (ADR61) — Senin 16 November 2026
 
 Perintah pemilik (pagi): cari bug dan celah keamanan, jangan ubah yang memang disengaja, dan tambahkan "soft delete" agar
@@ -2237,11 +2257,11 @@ ditentukan hanya oleh tersedianya kode.
 | M14 | passed | Website membaca API + CMS web nyata (ADR30); staging `08f2a1e` 21/21 + drill API mati |
 | M15 | **passed** (22 Okt, ADR36) | UAT tim putaran 1–3 + demo Ketua RT + uji emulator agent; APK 1011 `f392612`; sisa gate dipindah ke M16 |
 | M15b | **passed** (22 Okt) | Permintaan Pak RT (ADR35): APK 1011, staging `f392612`, uji emulator + live CMS |
-| M16 | in_progress | Fase A (22 Okt): SEO + `/aplikasi` + `/kebijakan-privasi`, versi 1.0.0, #47 dijelaskan; ADR37 tanpa verifikasi developer; production menunggu domain (awal Nov, ADR43) |
-| M17 | in_progress (25 Okt) | Penyesuaian hasil rapat RT 24 Okt (ADR43): kontak resmi, bendahara, super admin, jalan Mawar 8–14, masa simpan. Bagian "M17" teratas |
-| M18 | planned | Keuangan fleksibel (kritis): tarif khusus, nominal bebas, keringanan/kurang bayar, sumbangan/titipan, kas transparan, Excel tahunan |
-| M19 | planned | Tombol panik uji coba: 3 langkah, semua warga + pengurus, tidak anonim, 3 penyalahgunaan → nonaktif |
-| M20 | planned | iPhone lewat PWA (tanpa Apple Developer berbayar) |
+| M16 | in_progress | Production `rt05takeda.com` (hosting Biznet + Neon) melayani warga sejak soft launch 8 Nov; sisa M16.9 cadangan offsite + latihan restore, M16.10. Bagian M16 di atas |
+| M17 | passed | Penyesuaian hasil rapat RT 24 Okt (ADR43). Bagian "M17" |
+| M18 | passed | Keuangan fleksibel (staging sintetis + emulator). Bagian "M18" |
+| M19 | in_progress | Tombol panik di production (ADR59, saklar dinyalakan lagi 7 Des, ADR62); menunggu uji HP nyata |
+| M20 | dibatalkan (7 Des 2026, ADR62) | iPhone/PWA tidak dibangun; aplikasi hanya Android |
 
 M00 memakai label accepted_baseline khusus, bukan status passed hasil tes baru. M01–M16 menggunakan planned/in_progress/passed/blocked.
 
