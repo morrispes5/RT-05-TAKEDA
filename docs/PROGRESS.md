@@ -1,5 +1,13 @@
 # Progress — RT05 TAKEDA
 
+## M16 — Backup harian Neon melalui GitHub Actions (12 Desember 2026)
+
+- `backup-harian.yml` menggantikan jadwal VPS untuk dump produksi pukul 02.00 WIB dan mendukung pemicu manual.
+  `infra/scripts/pg-dump-custom.sh` dipakai bersama dengan `backup-drill.sh` untuk format custom PostgreSQL 17.
+- Dump dienkripsi dengan age sebelum diunggah sebagai artifact 14 hari pada repo publik. URL koneksi berasal dari
+  secret environment `neon-backup`, yang dibatasi ke `main`. Rincian operator ada di [Deployment](DEPLOYMENT.md#backup).
+- Penerimaan operasional menunggu hasil run manual production dan konfirmasi artifact. Sinkron Neon cadangan opsional.
+
 ## Review keamanan + bug backend, pengaman hapus permanen (ADR61) — Senin 16 November 2026
 
 Perintah pemilik (pagi): cari bug dan celah keamanan, jangan ubah yang memang disengaja, dan tambahkan "soft delete" agar
