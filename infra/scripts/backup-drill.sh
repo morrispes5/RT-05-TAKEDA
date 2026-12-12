@@ -37,7 +37,7 @@ check_sql="select 'akun', count(*)::text from akun union all select 'rumah', cou
  union all select 'audit_logs', count(*)::text from audit_logs"
 
 t0=$(date +%s)
-docker run --rm -e PGURL="$url" -e PGSSLROOTCERT=system "$image" sh -c 'pg_dump --format=custom --no-owner --no-privileges "$PGURL"' > "$dump"
+DATABASE_URL="$url" bash "$(dirname "$0")/pg-dump-custom.sh" > "$dump"
 source_counts=$(docker run --rm -e PGURL="$url" -e PGSSLROOTCERT=system "$image" sh -c "psql \"\$PGURL\" -At -F' ' -c \"$check_sql\"")
 t1=$(date +%s)
 echo ">>> Dump selesai: $(du -h "$dump" | cut -f1), $((t1 - t0)) dtk"
