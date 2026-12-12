@@ -6,7 +6,11 @@
   `infra/scripts/pg-dump-custom.sh` dipakai bersama dengan `backup-drill.sh` untuk format custom PostgreSQL 17.
 - Dump dienkripsi dengan age sebelum diunggah sebagai artifact 14 hari pada repo publik. URL koneksi berasal dari
   secret environment `neon-backup`, yang dibatasi ke `main`. Rincian operator ada di [Deployment](DEPLOYMENT.md#backup).
-- Penerimaan operasional menunggu hasil run manual production dan konfirmasi artifact. Sinkron Neon cadangan opsional.
+- `node infra/scripts/check-repo.mjs`, `git diff --check`, sintaks Bash, dan CI PR #134 lulus.
+- [Run manual production](https://github.com/morrispes5/RT-05-TAKEDA/actions/runs/48937331992) lulus pada 12 Desember
+  2026. GitHub mencatat satu artifact `rt05-neon-48937331992-1` dengan retensi 14 hari. Checksum ZIP cocok dan isinya
+  satu berkas `rt05.dump.age` dengan header age v1. `pg_restore --list` membaca arsip custom sebelum enkripsi.
+  Eksekusi terjadwal dan pemulihan ke database cadangan belum diverifikasi.
 
 ## Review keamanan + bug backend, pengaman hapus permanen (ADR61) — Senin 16 November 2026
 
