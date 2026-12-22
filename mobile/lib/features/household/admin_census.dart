@@ -44,7 +44,7 @@ class HouseAdminPage extends ConsumerWidget {
           if (ref.watch(sessionProvider).akun?.keuanganFleksibel == true) ...[
             OutlinedButton.icon(
               icon: const Icon(Icons.account_balance_outlined),
-              label: const Text('Kelola tarif, titipan dan keringanan'),
+              label: const Text('Kelola iuran wajib, titipan dan keringanan'),
               onPressed: () async {
                 await Navigator.push(context, MaterialPageRoute(builder: (_) => HouseFinancePage(house: detail.asData?.value ?? summary)));
                 ref.invalidate(houseDuesProvider(id));

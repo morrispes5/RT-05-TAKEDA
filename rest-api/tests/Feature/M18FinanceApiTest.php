@@ -249,6 +249,54 @@ class M18FinanceApiTest extends TestCase
         $this->assertSame(0, Reconciliation::run()['total_masalah']);
     }
 
+    public function test_obligations_list_drives_bills_shortfall_and_common_increase(): void
+    {
+        [$resident, , $house] = $this->setupFinance();
+        $second = $this->warga('2')->rumah();
+        $set = fn (string $period, ?int $amount) => $this->postJson("/api/v1/admin/houses/$house/dues-rates",
+            ['versi_keuangan' => 2, 'mulai_periode' => $period, 'nominal' => $amount, 'alasan' => 'Kesepakatan pengurus'], ['Idempotency-Key' => (string) Str::uuid()]);
+        $row = fn (string $id) => collect($this->getJson('/api/v1/admin/dues-obligations')->assertOk()->json('data.rumah'))->firstWhere('rumah_id', $id);
+
+        $set('2026-11', 90000)->assertCreated();
+        $set('2026-11', 100000)->assertCreated();
+        $this->assertSame(1, DB::table('tarif_rumah')->where('rumah_id', $house)->whereNull('dibatalkan_at')->count(), 'Ubah ulang bulan sama = ganti, bukan ganda');
+        $list = $this->getJson('/api/v1/admin/dues-obligations')->assertOk();
+        $this->assertSame([], OpenApi::errors($list->json(), 'DuesObligationsEnvelope'));
+        $list->assertJsonPath('data.tarif_umum', 75000)->assertJsonCount(2, 'data.rumah');
+        $this->assertSame(['umum', 75000], [$row($house)['mode'], $row($house)['nominal']], 'Bulan berjalan belum berubah');
+        $this->assertSame(['mode' => 'khusus', 'nominal' => 100000, 'mulai_periode' => '2026-11'], $row($house)['berikutnya']);
+
+        // Tarif umum naik sekali: rumah umum ikut, rumah khusus tetap.
+        $this->postJson('/api/v1/admin/dues-rates', ['versi_keuangan' => 2, 'mulai_periode' => '2026-11', 'nominal' => 80000, 'alasan' => 'Keputusan rapat warga'],
+            ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
+        $this->travelTo(now()->setDate(2026, 11, 3));
+        Dues::generate(Dues::period('2026-11'));
+        $this->assertSame(['khusus', 100000], [$row($house)['mode'], $row($house)['nominal']]);
+        $this->assertSame(['umum', 80000], [$row($second->id)['mode'], $row($second->id)['nominal']]);
+        $this->assertSame(80000, FlexibleDues::preview($second->id, ['2026-11'])['sisa']);
+
+        // Wajib 100 rb, bayar 50 rb = minus 50 rb; bayar 200 rb berikutnya = lebih jadi sumbangan.
+        $pay = function (int $amount, array $choice) use ($house) {
+            $d = ['versi_keuangan' => 2, 'rumah_id' => $house, 'periode' => ['2026-11'], 'nominal' => $amount];
+            $p = $this->postJson('/api/v1/admin/dues-payments/preview', $d)->assertOk()->json('data');
+
+            return $this->postJson('/api/v1/admin/dues-payments', $d + $choice + ['fingerprint' => $p['fingerprint'], 'tanggal_bayar' => '2026-11-03'],
+                ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
+        };
+        $pay(50000, ['perlakuan_kurang' => 'kurang_bayar']);
+        $this->assertSame(50000, FlexibleDues::preview($house, ['2026-11'])['sisa']);
+        $pay(150000, ['perlakuan_lebih' => 'sumbangan'])->assertJsonPath('data.nominal_sumbangan', 100000);
+        $this->assertSame(0, FlexibleDues::preview($house, ['2026-11'])['sisa']);
+        $this->assertSame(200000, Dues::balance());
+        $this->assertSame(0, Reconciliation::run()['total_masalah']);
+
+        $set('2026-12', null)->assertCreated();
+        $this->assertSame('umum', $row($house)['berikutnya']['mode']);
+        $this->as($resident)->getJson('/api/v1/admin/dues-obligations')->assertForbidden();
+        config(['finance.v2' => false]);
+        $this->as($this->pengurus('mati@contoh.test'))->getJson('/api/v1/admin/dues-obligations')->assertNotFound();
+    }
+
     public function test_recap_batches_balance_queries_and_house_history_stays_scoped(): void
     {
         [, $actor, $house] = $this->setupFinance();

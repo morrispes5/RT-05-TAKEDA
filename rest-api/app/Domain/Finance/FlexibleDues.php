@@ -237,6 +237,8 @@ final class FlexibleDues
             if (TagihanIuran::where('rumah_id', $house)->where('periode', '>=', $date)->exists()) {
                 throw new DomainConflict('RATE_ALREADY_BILLED', 'Periode sudah memiliki tagihan. Gunakan koreksi tagihan dengan alasan.');
             }
+            // ADR63: mengubah lagi bulan yang sama menggantikan versi aktifnya; riwayat lama tetap tersimpan.
+            $replaces ??= DB::table('tarif_rumah')->where('rumah_id', $house)->where('mulai_periode', $date)->whereNull('dibatalkan_at')->value('id');
             if ($replaces !== null) {
                 $old = DB::table('tarif_rumah')->where('id', $replaces)->where('rumah_id', $house)->whereNull('dibatalkan_at')->first();
                 if (! $old || $old->mulai_periode !== $date) {

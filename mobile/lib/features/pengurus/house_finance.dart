@@ -121,7 +121,7 @@ class HouseFinancePage extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: () => open(FinanceRatePage(house: house)),
                 icon: const Icon(Icons.price_change_outlined),
-                label: const Text('Tarif rumah'),
+                label: const Text('Iuran wajib'),
               ),
             ],
           ),
@@ -247,7 +247,7 @@ class HouseFinancePage extends ConsumerWidget {
             value: ref.watch(houseRatesProvider(id)),
             onRetry: refresh,
             builder: (rows) => SectionCard(
-              title: 'Riwayat tarif rumah',
+              title: 'Riwayat iuran wajib',
               child: Column(
                 children: [
                   if (rows.isEmpty) const Text('Mengikuti tarif umum. Belum ada tarif khusus.'),
@@ -260,7 +260,7 @@ class HouseFinancePage extends ConsumerWidget {
                       subtitle: Text('${r['alasan']}\n${r['dibatalkan_at'] == null ? 'Aktif sesuai bulan berlaku' : 'Sudah dibalik'}'),
                       trailing: r['dibatalkan_at'] == null
                           ? IconButton(
-                              tooltip: 'Koreksi tarif rumah',
+                              tooltip: 'Koreksi iuran wajib',
                               icon: const Icon(Icons.edit_outlined),
                               onPressed: () => open(FinanceRatePage(house: house, original: r)),
                             )
@@ -370,16 +370,22 @@ class _FinanceAmountPageState extends ConsumerState<FinanceAmountPage> {
 }
 
 class FinanceRatePage extends ConsumerStatefulWidget {
-  const FinanceRatePage({super.key, this.house, this.original});
+  const FinanceRatePage({super.key, this.house, this.original, this.nominal, this.common});
   final Json? house, original;
+
+  /// Nominal wajib saat ini (isian awal) dan tarif umum. Nominal yang sama dengan tarif umum disimpan sebagai "ikut tarif
+  /// umum" agar rumah itu tetap ikut saat tarif naik (ADR63).
+  final int? nominal, common;
   @override
   ConsumerState<FinanceRatePage> createState() => _FinanceRatePageState();
 }
 
 class _FinanceRatePageState extends ConsumerState<FinanceRatePage> {
-  late final _amount = TextEditingController(text: widget.original?['nominal']?.toString() ?? '75000');
+  late final _amount = TextEditingController(text: '${widget.original?['nominal'] ?? widget.nominal ?? 75000}');
   final _reason = TextEditingController();
-  late String? _period = widget.original == null ? null : '${widget.original!['mulai_periode']}'.substring(0, 7);
+  late String? _period = widget.original == null
+      ? ratePeriods(currentPeriod(DateTime.now().toUtc())).first
+      : '${widget.original!['mulai_periode']}'.substring(0, 7);
   late bool _common = widget.original?['mode'] == 'umum';
   String _key = newKey();
   Json? _pending;
@@ -394,13 +400,11 @@ class _FinanceRatePageState extends ConsumerState<FinanceRatePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.house == null ? 'Koreksi tarif umum' : 'Tarif rumah ${widget.house!['kode_rumah']}')),
+    appBar: AppBar(title: Text(widget.house == null ? 'Koreksi tarif umum' : 'Iuran wajib ${widget.house!['kode_rumah']}')),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'Tarif berlaku mulai bulan mendatang yang belum ditagihkan. Tagihan lama tidak berubah; kesalahan tagihan lama diperbaiki melalui koreksi tagihan.',
-        ),
+        const Text('Berlaku mulai bulan depan atau sesudahnya. Tagihan lama tidak berubah; kesalahan tagihan lama diperbaiki melalui koreksi tagihan.'),
         if (widget.house != null)
           SwitchListTile(
             value: _common,
@@ -413,6 +417,7 @@ class _FinanceRatePageState extends ConsumerState<FinanceRatePage> {
                     _key = newKey();
                   }),
           ),
+        const SizedBox(height: 12),
         if (!_common)
           TextField(
             controller: _amount,
@@ -425,6 +430,7 @@ class _FinanceRatePageState extends ConsumerState<FinanceRatePage> {
               _key = newKey();
             },
           ),
+        const SizedBox(height: 12),
         if (widget.original == null)
           DropdownButtonFormField<String>(
             initialValue: _period,
@@ -440,16 +446,35 @@ class _FinanceRatePageState extends ConsumerState<FinanceRatePage> {
           )
         else
           ListTile(title: Text('Mulai ${periode(_period!)}')),
+        const SizedBox(height: 12),
         TextField(
           controller: _reason,
           enabled: !_unknown && !_saving,
           maxLength: 300,
-          decoration: const InputDecoration(labelText: 'Alasan wajib'),
+          decoration: const InputDecoration(labelText: 'Alasan (wajib diisi)'),
           onChanged: (_) {
             _pending = null;
             _key = newKey();
           },
         ),
+        if (widget.house != null)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final text in const ['Rumah kedua', 'Kesepakatan dengan pengurus', 'Sesuai kebiasaan bayar'])
+                ActionChip(
+                  label: Text(text),
+                  onPressed: _unknown || _saving
+                      ? null
+                      : () {
+                          _reason.text = text;
+                          _pending = null;
+                          _key = newKey();
+                        },
+                ),
+            ],
+          ),
+        const SizedBox(height: 12),
         if (_unknown) const Text('Hasil belum diketahui. Coba lagi dengan rincian sama.'),
         BusyButton(
           label: _unknown ? 'Coba simpan lagi' : 'Simpan tarif',
@@ -462,15 +487,16 @@ class _FinanceRatePageState extends ConsumerState<FinanceRatePage> {
                       showMessage(context, 'Periksa bulan, nominal dan alasan.', kind: AlertKind.warning);
                       return;
                     }
+                    final common = _common || (amount != null && amount == widget.common);
                     if (!await confirm(
                       context,
                       title: 'Simpan tarif?',
-                      message: '${_common ? 'Mengikuti tarif umum' : rupiah(amount!)} mulai ${periode(_period!)}\n${_reason.text.trim()}',
+                      message: '${common ? 'Mengikuti tarif umum' : rupiah(amount!)} mulai ${periode(_period!)}\n${_reason.text.trim()}',
                       yes: 'Simpan',
                     )) {
                       return;
                     }
-                    _pending = {'mulai_periode': _period, 'nominal': _common ? null : amount, 'alasan': _reason.text.trim(), 'versi_keuangan': 2};
+                    _pending = {'mulai_periode': _period, 'nominal': common ? null : amount, 'alasan': _reason.text.trim(), 'versi_keuangan': 2};
                   }
                   final path = widget.house == null
                       ? '/admin/dues-rates/${widget.original!['id']}/correct'

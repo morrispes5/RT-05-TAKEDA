@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
 import '../../core/api.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
@@ -78,6 +79,12 @@ class _FlexiblePaymentPageState extends ConsumerState<FlexiblePaymentPage> {
     });
   }
 
+  /// Bulan lain rumah ini yang masih bersisa dan tidak ikut dicentang.
+  List<String> _otherArrears() => [
+    for (final t in (ref.read(houseDuesProvider('${_house!['id']}')).asData?.value['tagihan'] as List? ?? const []).cast<Map>())
+      if (((t['sisa'] as num?) ?? 0) > 0 && !_periods.contains('${t['periode']}')) '${t['periode']}',
+  ]..sort();
+
   Future<void> _loadPreview() async {
     final amount = int.tryParse(_amount.text);
     if (_house == null || _periods.isEmpty || amount == null || amount <= 0 || amount > 1000000000) {
@@ -98,11 +105,14 @@ class _FlexiblePaymentPageState extends ConsumerState<FlexiblePaymentPage> {
               if (widget.usageId != null) 'koreksi_penggunaan_id': widget.usageId,
             },
           );
-      // ADR53: bayar di bawah tarif bawaannya lunas sesuai kemampuan (tanpa tunggakan); pengurus tetap bisa memilih dicicil.
+      // ADR63: kurang dari iuran wajib = tunggakan, lebih = sumbangan. Bila bulan lain masih menunggak, kelebihan tidak
+      // langsung dianggap sumbangan; pengurus memilih sendiri setelah melihat peringatan.
       if (mounted) {
         setState(() {
           _preview = Json.from(value as Map);
-          if (!widget.deposit && ((_preview!['kurang'] as num?) ?? 0) > 0) _shortfall = 'sukarela';
+          if (widget.deposit) return;
+          if (((_preview!['kurang'] as num?) ?? 0) > 0) _shortfall = 'kurang_bayar';
+          if (((_preview!['lebih'] as num?) ?? 0) > 0 && _otherArrears().isEmpty) _excess = 'sumbangan';
         });
       }
     } on ApiException catch (e) {
@@ -363,21 +373,26 @@ class _FlexiblePaymentPageState extends ConsumerState<FlexiblePaymentPage> {
               ),
             ),
             if (!widget.deposit && (p['kurang'] as num) > 0) ...[
-              Text('Kurang ${rupiah(p['kurang'] as num)}. Tentukan perlakuannya:'),
+              Text('Kurang ${rupiah(p['kurang'] as num)} dari iuran wajib:'),
               RadioGroup<String>(
                 groupValue: _shortfall,
                 onChanged: (v) => setState(() => _shortfall = v),
                 child: Column(
                   children: [
+                    _choice('Kurang bayar, sisanya jadi tunggakan', 'kurang_bayar'),
                     _choice('Lunas, bayar sesuai kemampuan (tanpa tunggakan)', 'sukarela'),
-                    _choice('Dicicil, sisanya masih ditagih', 'kurang_bayar'),
                     _choice('Lunas dengan keringanan (alasan wajib)', 'keringanan'),
                   ],
                 ),
               ),
             ],
             if (!widget.deposit && (p['lebih'] as num) > 0) ...[
-              Text('Lebih ${rupiah(p['lebih'] as num)}. Tentukan perlakuannya:'),
+              Text('Lebih ${rupiah(p['lebih'] as num)} dari iuran wajib:'),
+              if (_otherArrears().isNotEmpty)
+                Text(
+                  'Rumah ini masih menunggak ${_otherArrears().map(periode).join(', ')}. Centang bulan itu di atas bila uangnya untuk melunasi.',
+                  style: const TextStyle(color: Brand.danger, fontWeight: FontWeight.w600),
+                ),
               RadioGroup<String>(
                 groupValue: _excess,
                 onChanged: (v) => setState(() => _excess = v),

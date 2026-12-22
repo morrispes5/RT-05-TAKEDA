@@ -52,13 +52,14 @@ Future<void> _open(WidgetTester tester, FakeHandler handler, {int amount = 50000
   await tester.pumpAndSettle();
 }
 
-FakeHandler _handler(List<RequestOptions> writes, {bool timeout = false, int amount = 50000}) => (o) {
+FakeHandler _handler(List<RequestOptions> writes, {bool timeout = false, int amount = 50000, bool septemberArrears = false}) => (o) {
   if (o.method == 'GET' && o.path.endsWith('/dues')) {
     return jsonBody(200, {
       'data': {
         'saldo_titipan': 0,
         'tagihan': [
           {'id': 't1', 'periode': '2026-10', 'nominal': 75000, 'sisa': 75000, 'status_label': 'Belum dibayar'},
+          if (septemberArrears) {'id': 't0', 'periode': '2026-09', 'nominal': 75000, 'sisa': 75000, 'status_label': 'Belum dibayar'},
         ],
       },
     });
@@ -106,11 +107,44 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 void main() {
-  testWidgets('short receipt defaults to paid within means without arrears or reason (ADR53)', (tester) async {
+  testWidgets('short receipt defaults to arrears without a reason (ADR63)', (tester) async {
+    final writes = <RequestOptions>[];
+    await _open(tester, _handler(writes));
+    await _tap(tester, 'Periksa rincian');
+    await _tap(tester, 'Simpan pencatatan');
+    expect(find.textContaining('Sisa tunggakan Rp25.000'), findsOneWidget);
+    await _tap(tester, 'Simpan');
+    final body = _body(writes.single.data);
+    expect(body, containsPair('perlakuan_kurang', 'kurang_bayar'));
+    expect(body.containsKey('alasan'), isFalse);
+  });
+
+  testWidgets('excess receipt defaults to a donation (ADR63)', (tester) async {
+    final writes = <RequestOptions>[];
+    await _open(tester, _handler(writes, amount: 100000), amount: 100000);
+    await _tap(tester, 'Periksa rincian');
+    await _tap(tester, 'Simpan pencatatan');
+    expect(find.textContaining('Sumbangan Rp25.000'), findsOneWidget);
+    await _tap(tester, 'Simpan');
+    expect(_body(writes.single.data), containsPair('perlakuan_lebih', 'sumbangan'));
+  });
+
+  testWidgets('excess is never silently donated while another month is unpaid (ADR63)', (tester) async {
+    final writes = <RequestOptions>[];
+    await _open(tester, _handler(writes, amount: 150000, septemberArrears: true), amount: 150000);
+    await _tap(tester, 'Periksa rincian');
+    await tester.scrollUntilVisible(find.textContaining('masih menunggak September 2026'), 200, scrollable: find.byType(Scrollable).first);
+    await _tap(tester, 'Simpan pencatatan');
+    expect(find.text('Simpan pencatatan?'), findsNothing);
+    expect(writes, isEmpty);
+  });
+
+  testWidgets('short receipt can still be settled within means without arrears (ADR53)', (tester) async {
     final writes = <RequestOptions>[];
     await _open(tester, _handler(writes));
     await _tap(tester, 'Transfer');
     await _tap(tester, 'Periksa rincian');
+    await _tap(tester, 'Lunas, bayar sesuai kemampuan (tanpa tunggakan)');
     await _tap(tester, 'Simpan pencatatan');
     expect(find.textContaining('Lunas sesuai kemampuan, tanpa tunggakan'), findsOneWidget);
     expect(find.textContaining('Cara bayar: Transfer'), findsOneWidget);
@@ -162,7 +196,7 @@ void main() {
       return base(o);
     });
     await _tap(tester, 'Periksa rincian');
-    await _tap(tester, 'Dicicil, sisanya masih ditagih');
+    await _tap(tester, 'Kurang bayar, sisanya jadi tunggakan');
     await _tap(tester, 'Simpan pencatatan');
     await _tap(tester, 'Simpan');
     expect(writes, hasLength(1));

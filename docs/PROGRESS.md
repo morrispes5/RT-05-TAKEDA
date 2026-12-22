@@ -1,5 +1,20 @@
 # Progress — RT05 TAKEDA
 
+## Iuran wajib per rumah (ADR63) — Selasa 22 Desember 2026
+
+Permintaan Pak RT lewat pemilik. Branch `codex/m18-iuran-wajib` dari `main` lokal `0e4c487` (GitHub sudah `75f4752`: dua commit
+backup dan dokumen, tidak menyentuh iuran). **Belum di-push, belum dideploy, belum ada APK.** Production tidak disentuh.
+
+- **Server:** `GET /admin/dues-obligations`; `setHouseRate` menggantikan versi aktif bulan yang sama. Tanpa migrasi.
+- **Mobile:** layar `dues_obligations.dart` (Lainnya → Iuran wajib); form nominal memilih bulan depan dan punya alasan cepat;
+  bawaan kurang = tunggakan, lebih = sumbangan, dengan penjaga bila bulan lain masih menunggak.
+- **Tes lama diperbaiki:** `FinanceTest::test_my_dues_separates_arrears…` gagal khusus Desember 2026 (dua bulan lalu = Oktober,
+  tarifnya sudah dibuat migrasi). Bukan akibat perubahan ini, tetapi akan membuat CI merah.
+- **Bukti lokal (Postgres 17):** rest-api 487 lulus, 3 dilewati, 0 gagal (tiga bagian paralel). Flutter 390/390, `flutter analyze` bersih, Pint, `redocly lint`, `check-repo` lulus.
+- **Belum:** uji di HP nyata; jawaban Pak RT soal rumah 85 rb dan rumah yang tidak pernah membayar.
+- **Urutan rilis:** server dulu, baru APK (layar baru memerlukan endpoint baru). APK lama tetap jalan, tetapi bawaannya masih
+  "lunas sesuai kemampuan" sampai pengurus memperbarui aplikasi.
+
 ## Review keamanan + bug backend, pengaman hapus permanen (ADR61) — Senin 16 November 2026
 
 Perintah pemilik (pagi): cari bug dan celah keamanan, jangan ubah yang memang disengaja, dan tambahkan "soft delete" agar

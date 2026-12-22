@@ -60,6 +60,13 @@ tetap lunas (tanpa tunggakan), dan pencatatan tunai/transfer. Sudah di `main` (2
 memakai `--sampai=2026-09 --putihkan`; saldo awal kas resmi tetap diisi bendahara sekali (belum ada angkanya).
 Bug pendaftaran ke rumah hasil impor diperbaiki (ADR53 butir 4). Pratinjau staging (ADR52) perlu impor ulang setelah deploy.
 
+## LANJUTKAN DARI SINI — iuran wajib per rumah (Selasa 22 Des 2026, ADR63)
+
+Branch `codex/m18-iuran-wajib` selesai dan lulus tes lokal; belum di-push/deploy/APK (menunggu izin pemilik). Tanpa migrasi.
+Deploy server dulu, lalu APK. Nominal khusus Januari 2027 harus diisi sebelum tagihan dibuat 1 Januari 00.10 WIB; sesudahnya
+baru berlaku Februari atau lewat *Koreksi tagihan*. Menunggu Pak RT: 12 rumah yang rutin 85 rb, dan 32 rumah yang tidak
+pernah membayar (8 di antaranya kosong). Serah terima direncanakan 10 Januari 2027.
+
 ## Sentuhan kecil mobile (Senin 16 Nov 2026)
 
 Rincian di PROGRESS paling atas. Aturan pemilik untuk pekerjaan tampilan: **jangan desain ulang layar**; pakai komponen dan
