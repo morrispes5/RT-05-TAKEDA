@@ -26,6 +26,11 @@ Permintaan Pak RT lewat pemilik; rilis atas perintah "Gas rilis" dan "lu rilis a
   `/aplikasi` menampilkan 1034. Catatan di `versi.json` dirapikan satu baris karena build membuang tanda `>`, jadi hash
   `versi.json` berbeda dari artifact. Rollback: `~/rt05/rollback-apk-1034/versi-1033.json`. APK di Drive masih 1033.
 
+- **Iuran wajib 85 rb untuk 12 rumah (22 Des, atas perintah pemilik):** titik pulih Neon `cadangan-sebelum-iuran-85rb-20261222`
+  (`br-withered-frost-b3krtifi`). Dicoba dulu di branch itu, lalu production: 12 tarif khusus 85.000 berlaku 1 Jan 2027 + 12
+  catatan audit; total 20 rumah bertarif khusus dan 8 yang lama tidak berubah. Kode rumah dicocokkan dengan rekap bendahara
+  lewat sidik jari, tanpa menulis alamat di Git. Belum ada tagihan 2027 saat diubah. Tagihan Januari dicek setelah 1 Jan 00.10 WIB.
+
 Rincian perubahan:
 
 - **Server:** `GET /admin/dues-obligations`; `setHouseRate` menggantikan versi aktif bulan yang sama. Tanpa migrasi.
