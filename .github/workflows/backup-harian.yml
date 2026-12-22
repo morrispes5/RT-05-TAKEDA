@@ -1,0 +1,66 @@
+name: Backup harian Neon
+
+on:
+  schedule:
+    - cron: "0 19 * * *" # 02.00 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-backup-production
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    environment: neon-backup
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pasang age
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age
+      - name: Buat dump terenkripsi
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${DATABASE_URL:?Secret DATABASE_URL wajib diisi}"
+          : "${AGE_RECIPIENT:?Variabel AGE_RECIPIENT wajib diisi}"
+
+          # Kunci publik age pemilik. Tolak konfigurasi yang mematikan verifikasi TLS.
+          if [[ ! "$DATABASE_URL" =~ ^postgres(ql)?://[^@]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9.-]+\.neon\.tech/[^?]+\?sslmode=verify-full(\&channel_binding=require)?$ ]] ||
+             [[ "${DATABASE_URL#*@}" == *-pooler.* ]]; then
+            echo 'DATABASE_URL harus memakai endpoint Neon direct dan sslmode=verify-full.' >&2
+            exit 1
+          fi
+
+          dump=$(mktemp "$RUNNER_TEMP/rt05.XXXXXX")
+          trap 'rm -f "$dump"' EXIT
+          mkdir -p "$RUNNER_TEMP/neon-backup"
+          if ! bash infra/scripts/pg-dump-custom.sh > "$dump" 2>/dev/null || [[ ! -s "$dump" ]]; then
+            echo 'pg_dump gagal. Periksa koneksi direct dan izin baca role backup.' >&2
+            exit 1
+          fi
+          if ! docker run --rm -i postgres:17-alpine pg_restore --list < "$dump" >/dev/null 2>&1; then
+            echo 'Arsip pg_dump tidak bisa dibaca oleh pg_restore 17.' >&2
+            exit 1
+          fi
+          age --recipient "$AGE_RECIPIENT" --output "$RUNNER_TEMP/neon-backup/rt05.dump.age" "$dump"
+          test -s "$RUNNER_TEMP/neon-backup/rt05.dump.age"
+      - name: Simpan artifact terenkripsi
+        uses: actions/upload-artifact@v4
+        with:
+          name: rt05-neon-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/neon-backup/rt05.dump.age
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

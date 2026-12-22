@@ -241,6 +241,16 @@ Migration bukan per-container startup bersamaan. Jangan menjalankan seed demo ot
 
 ## Backup
 
+Backup database production dijadwalkan di [GitHub Actions](../.github/workflows/backup-harian.yml) pukul 02.00 WIB.
+Di GitHub Environment `neon-backup` (branch `main`), simpan `DATABASE_URL` sebagai secret untuk role baca-saja
+di endpoint Neon production direct. Gunakan `sslmode=verify-full` dengan opsi `channel_binding=require` jika diperlukan.
+Variabel `AGE_RECIPIENT` memuat kunci publik age pemilik. Simpan kunci privat pemulihan secara terpisah.
+
+Gunakan **Run workflow** pada branch `main` untuk percobaan pertama. Cek hasil run dan artifact `rt05-neon-*`
+yang berisi `rt05.dump.age` dengan retensi 14 hari. Untuk latihan pemulihan, dekripsi artifact dengan `age -d`,
+lalu gunakan `pg_restore` 17 terhadap database uji terisolasi. Sinkron otomatis ke Neon cadangan bersifat opsional
+dan belum diaktifkan. Backup ini mencakup database saja. Jadwalkan media dan konfigurasi secara terpisah.
+
 Target v1: encrypted daily DB dump + media backup off-VPS, 7 harian dan 4 mingguan sebagai rancangan. Destination harus disediakan; folder lain di VPS sama bukan offsite backup.
 
 Backup worker memakai direct URL, client pg_dump yang kompatibel server, akses read minimal dan exit checking. Secret tidak ditempel pada command yang tercatat shell history/log.

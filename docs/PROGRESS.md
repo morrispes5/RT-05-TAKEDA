@@ -2,8 +2,8 @@
 
 ## Iuran wajib per rumah (ADR63) — Selasa 22 Desember 2026
 
-Permintaan Pak RT lewat pemilik. Branch `codex/m18-iuran-wajib` dari `main` lokal `0e4c487` (GitHub sudah `75f4752`: dua commit
-backup dan dokumen, tidak menyentuh iuran). **Belum di-push, belum dideploy, belum ada APK.** Production tidak disentuh.
+Permintaan Pak RT lewat pemilik. Branch `codex/m18-iuran-wajib` di atas `main` `75f4752`. Pemilik mengizinkan rilis
+("Gas rilis", 22 Des): PR → CI → merge → server production → APK. Bukti deploy dan APK dicatat setelah selesai.
 
 - **Server:** `GET /admin/dues-obligations`; `setHouseRate` menggantikan versi aktif bulan yang sama. Tanpa migrasi.
 - **Mobile:** layar `dues_obligations.dart` (Lainnya → Iuran wajib); form nominal memilih bulan depan dan punya alasan cepat;
@@ -14,6 +14,18 @@ backup dan dokumen, tidak menyentuh iuran). **Belum di-push, belum dideploy, bel
 - **Belum:** uji di HP nyata; jawaban Pak RT soal rumah 85 rb dan rumah yang tidak pernah membayar.
 - **Urutan rilis:** server dulu, baru APK (layar baru memerlukan endpoint baru). APK lama tetap jalan, tetapi bawaannya masih
   "lunas sesuai kemampuan" sampai pengurus memperbarui aplikasi.
+
+## M16 — Backup harian Neon melalui GitHub Actions (12 Desember 2026)
+
+- `backup-harian.yml` menggantikan jadwal VPS untuk dump produksi pukul 02.00 WIB dan mendukung pemicu manual.
+  `infra/scripts/pg-dump-custom.sh` dipakai bersama dengan `backup-drill.sh` untuk format custom PostgreSQL 17.
+- Dump dienkripsi dengan age sebelum diunggah sebagai artifact 14 hari pada repo publik. URL koneksi berasal dari
+  secret environment `neon-backup`, yang dibatasi ke `main`. Rincian operator ada di [Deployment](DEPLOYMENT.md#backup).
+- `node infra/scripts/check-repo.mjs`, `git diff --check`, sintaks Bash, dan CI PR #134 lulus.
+- [Run manual production](https://github.com/morrispes5/RT-05-TAKEDA/actions/runs/48937331992) lulus pada 12 Desember
+  2026. GitHub mencatat satu artifact `rt05-neon-48937331992-1` dengan retensi 14 hari. Checksum ZIP cocok dan isinya
+  satu berkas `rt05.dump.age` dengan header age v1. `pg_restore --list` membaca arsip custom sebelum enkripsi.
+  Eksekusi terjadwal dan pemulihan ke database cadangan belum diverifikasi.
 
 ## Review keamanan + bug backend, pengaman hapus permanen (ADR61) — Senin 16 November 2026
 
