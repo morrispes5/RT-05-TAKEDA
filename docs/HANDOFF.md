@@ -62,8 +62,9 @@ Bug pendaftaran ke rumah hasil impor diperbaiki (ADR53 butir 4). Pratinjau stagi
 
 ## LANJUTKAN DARI SINI — iuran wajib per rumah (Selasa 22 Des 2026, ADR63)
 
-Branch `codex/m18-iuran-wajib` selesai dan lulus tes lokal; belum di-push/deploy/APK (menunggu izin pemilik). Tanpa migrasi.
-Deploy server dulu, lalu APK. Nominal khusus Januari 2027 harus diisi sebelum tagihan dibuat 1 Januari 00.10 WIB; sesudahnya
+**Sudah rilis 22 Des:** PR #135 di `main` `c209a21`, server production 12.19 WIB (3 berkas, tanpa migrasi), APK **1034** tayang
+12.28 WIB. Bukti dan rollback di PROGRESS paling atas. Cache rute API di hosting sudah disingkirkan: deploy berikutnya yang
+mengubah rute harus mengeceknya lagi (SHARED_HOSTING). Belum dicoba dengan akun pengurus di HP nyata. Nominal khusus Januari 2027 harus diisi sebelum tagihan dibuat 1 Januari 00.10 WIB; sesudahnya
 baru berlaku Februari atau lewat *Koreksi tagihan*. Menunggu Pak RT: 12 rumah yang rutin 85 rb, dan 32 rumah yang tidak
 pernah membayar (8 di antaranya kosong). Serah terima direncanakan 10 Januari 2027.
 
@@ -470,6 +471,7 @@ Pemilik minta tanggal dan jam rilis selalu dicatat agar mudah diingat. Waktu dal
 | **1027** (1.0.0) | **3027 / 2027** | `3384bf9` | **Kamis 29 Okt 21.35.25** | **Kamis 29 Okt `/unduh` + `versi.json` 21.37.07; Drive 21.37 WIB, ID tetap `1G3YAst…`** | M19R Tombol Panik (ketentuan + geser, jenis opsional, batal pelapor) + ADR50 alarm berdering seperti panggilan (data-only FCM, layar penuh, kartu izin) + ADR46 pembaruan dari dalam aplikasi + ADR49 Lunas (buku lama). Sertifikat = kunci rilis tetap; SHA-256 arm64 `68b0bb9c…`, v7a `905ac687…`. Pengguna 1025 pasang manual sekali | Menunggu uji HP nyata tim (emulator dilarang pemilik). Run #26 bukan rilis, jadi tidak ada 1026 |
 | **1032** (1.0.0) | **3032 / 2032** | `0658eb0` | **Sabtu 14 Nov 22.14** | **Sabtu 14 Nov 23.50 `/unduh` + `versi.json` terakhir; Drive ±23.51 WIB (arm64), ID tetap** | Review mobile (PR #128): tombol panik bisa diubah berulang, "Tandai selesai" hanya setelah pembayaran tercatat, pesan jelas saat koneksi/respons bermasalah, akun yang keluar tidak muncul lagi, pengaman kecil | Diuji agent di emulator (APK `dev`, lulus); belum di HP nyata |
 | **1033** (1.0.0) | **3033 / 2033** | `2219fa8` | **Senin 16 Nov 09.20** | **Senin 16 Nov 09.32 `/unduh` + `versi.json` terakhir; Drive ±09.33 WIB (arm64), ID tetap** | Sentuhan Beranda (PR #130): salam sesuai jam + hiasan kartu, ucapan terima kasih bergambar saat iuran lunas, ilustrasi keadaan kosong | Belum dilihat di emulator/HP (hanya tes widget; CI hijau) |
+| **1034** (1.0.0) | **3034 / 2034** | `c209a21` | **Selasa 22 Des 12.25** | **Selasa 22 Des 12.28 `/unduh` + `versi.json` terakhir; Drive tidak diperbarui (masih 1033)** | Iuran wajib per rumah (PR #135, ADR63): layar Iuran wajib, kurang = tunggakan, lebih = sumbangan | Belum dilihat di HP nyata (tes widget dan CI hijau); server harus sudah memuat PR #135 |
 
 Build 1028–1031 tidak diulang di tabel ini: lihat PROGRESS (2 Nov, 7 Nov, 9 Nov). Rilis 1030 ke atas hanya lewat `/unduh` rt05takeda.com dan `versi.json`; Drive hanya diperbarui pada 1032 dan 1033.
 
