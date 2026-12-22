@@ -32,7 +32,12 @@ pengurus saat pilot sebelum dianggap final. Aturan bisnis yang mengikat ada di [
    Kesalahan dikoreksi dengan *Balik transaksi kas*.
 4. **Rekap bulanan:** ekspor CSV Pembayaran/Kas/Rekap untuk laporan rapat. Berkas ekspor berisi data warga; simpan di
    perangkat pengurus saja dan hapus setelah dipakai.
-5. **Tarif baru:** hanya untuk periode berikutnya. Tagihan bulan yang sudah ada tidak berubah.
+5. **Iuran wajib tiap rumah:** Lainnya → Iuran wajib → cari rumah → ketuk → isi nominal dan alasan → simpan. Berlaku mulai
+   bulan depan; tagihan bulan yang sudah ada tidak berubah. Pemilik dua rumah diatur per rumah, misalnya 75.000 dan 25.000.
+6. **Uang tidak pas:** catat uang yang benar-benar diterima. Kurang dari iuran wajib menjadi tunggakan, lebih menjadi
+   sumbangan. Bila rumah itu masih menunggak bulan lain, centang bulan itu dulu.
+7. **Iuran naik untuk semua:** Lainnya → Iuran wajib → *Ubah* pada kartu Tarif umum, cukup sekali. Rumah bernominal khusus
+   tidak ikut berubah; buka pilihan *Khusus* dan ubah yang perlu.
 
 ## Warga dan rumah
 

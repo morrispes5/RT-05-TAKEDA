@@ -51,7 +51,10 @@ POST `/admin/dues-confirmations/{id}/approve` mengunci bukti lalu membuat pembay
 audit/outbox dan status selesai secara atomik. Nominal pengajuan tidak berubah. Endpoint `/process` pada v2 hanya penolakan;
 status selesai historis tanpa pembayaran tetap historis, tidak dibuatkan transaksi otomatis.
 
-Tarif rumah: GET/POST `/admin/houses/{id}/dues-rates`; nominal null berarti kembali tarif umum.
+Iuran wajib semua rumah aktif: GET `/admin/dues-obligations` (ADR63): tarif umum, lalu per rumah mode umum/khusus, nominal
+bulan berjalan, alasan, dan perubahan berikutnya.
+Tarif rumah: GET/POST `/admin/houses/{id}/dues-rates`; nominal null berarti kembali tarif umum. POST untuk bulan yang sudah
+punya versi aktif menggantikan versi itu; riwayat lama tetap tersimpan.
 Tarif/pembayaran/penggunaan titipan/keringanan/penyesuaian/kas memiliki aksi koreksi beralasan yang membalik asal
 dan membuat pengganti atomik. Rute dan schema permintaan lengkap di `openapi.yaml`.
 Pemakaian titipan melalui `/admin/deposit-usages` tidak menambah kas; koreksi sumber ditolak jika titipan masih dipakai.

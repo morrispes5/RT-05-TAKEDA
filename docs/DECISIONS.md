@@ -1092,3 +1092,29 @@ Keputusan:
 Akibat: migrasi M07 memasang ulang trigger untuk dua tabelnya bila fungsi pengaman sudah ada (kasus rollback M07 lalu
 migrate). Tes yang memang membuang baris memakai `TestCase::hapusPermanen()`. Production belum berubah sampai PR digabung
 dan migrasi dijalankan atas izin pemilik.
+
+### ADR63 — Iuran wajib per rumah: kurang menjadi tunggakan, lebih menjadi sumbangan (22 Des 2026)
+
+Konteks: Pak RT meminta setiap warga punya nominal wajib ("ID ref") yang dapat diubah pengurus, diambil dari kebiasaan bayar
+Januari–September 2026. Bayar kurang dari nominal itu = minus; lebih = sumbangan. Pemilik menyerahkan caranya ke agent
+dengan syarat simpel dan efisien.
+
+Temuan rekap bendahara (angka agregat, 187 rumah): 135 rumah biasa membayar 75 rb, 12 rumah 85 rb, 8 rumah di bawah 75 rb,
+32 rumah tidak membayar sama sekali. Tidak ada baris 100 rb: pemilik dua rumah tercatat dua baris. Dari 8 rumah di bawah
+75 rb, 7 tampak sebagai rumah kedua.
+
+Keputusan:
+
+1. "ID ref" = tarif rumah yang sudah ada (`tarif_rumah`, ADR44). Tidak ada tabel, migrasi, atau data ganda baru. Tetap **per
+   rumah**, bukan digabung per orang, supaya hitungan tidak kacau bila satu rumah dijual atau dikontrakkan.
+2. Rumah tanpa nominal khusus **mengikuti tarif umum**, bukan menyimpan angka 75 rb. Kenaikan tarif cukup diubah sekali;
+   hanya rumah khusus yang ditinjau satu per satu. Aplikasi menyimpan nominal yang sama dengan tarif umum sebagai mode umum.
+3. Bawaan form penerimaan diubah: kurang = `kurang_bayar` (tunggakan), lebih = `sumbangan`. Mengganti **bawaan** ADR53 butir 1;
+   pilihan lunas sesuai kemampuan, keringanan, dan titipan tetap ada.
+4. Bila rumah masih menunggak bulan lain yang tidak dicentang, kelebihan **tidak** otomatis menjadi sumbangan. Pengurus
+   melihat peringatan dan memilih sendiri.
+5. Layar baru Lainnya → **Iuran wajib** (`GET /admin/dues-obligations`). Mengubah lagi bulan yang sama menggantikan versi
+   aktifnya, riwayat tetap ada. Perubahan berlaku mulai bulan depan; tagihan lama tidak berubah.
+
+Menunggu Pak RT: rumah yang rutin 85 rb wajib 85 rb atau 75 rb + sumbangan 10 rb; rumah yang tidak pernah membayar atau
+kosong tetap ditagih atau tidak. Sampai dijawab, data production tidak diubah.

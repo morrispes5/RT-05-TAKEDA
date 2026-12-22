@@ -226,6 +226,7 @@ Route::middleware(['auth:sanctum', 'akun:pengurus'])->prefix('admin')->group(fun
     Route::get('dues-payments', [FinanceController::class, 'payments']);
     Route::post('dues-payments/preview', [FlexibleFinanceController::class, 'preview']);
     Route::post('dues-confirmations/{id}/approve', [FlexibleFinanceController::class, 'approve'])->whereUuid('id');
+    Route::get('dues-obligations', [FlexibleFinanceController::class, 'obligations']);
     Route::get('houses/{id}/dues-rates', [FlexibleFinanceController::class, 'rates'])->whereUuid('id');
     Route::post('houses/{id}/dues-rates', [FlexibleFinanceController::class, 'storeRate'])->whereUuid('id');
     Route::post('houses/{id}/dues-rates/{rateId}/correct', [FlexibleFinanceController::class, 'storeRate'])->whereUuid(['id', 'rateId']);

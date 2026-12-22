@@ -171,8 +171,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     }
-    await tester.scrollUntilVisible(find.text('Riwayat tarif rumah'), 200, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
-    expect(find.text('Riwayat tarif rumah'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Riwayat iuran wajib'), 200, scrollable: find.byType(Scrollable).first, maxScrolls: 40);
+    expect(find.text('Riwayat iuran wajib'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

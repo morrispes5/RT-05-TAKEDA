@@ -269,7 +269,8 @@ class FinanceTest extends TestCase
     {
         [$warga] = $this->setupHouse();
         DB::table('rumah')->update(['mulai_tagih' => now('Asia/Jakarta')->subMonths(2)->startOfMonth()->toDateString()]);
-        TarifIuran::create(['nominal' => 75000, 'mulai_periode' => now('Asia/Jakarta')->subMonths(2)->startOfMonth()->toDateString(), 'alasan' => 'Tarif awal fixture']);
+        // firstOrCreate: pada Desember 2026 dua bulan lalu = Oktober, yang tarifnya sudah dibuat migrasi.
+        TarifIuran::firstOrCreate(['mulai_periode' => now('Asia/Jakarta')->startOfMonth()->subMonths(2)->toDateString()], ['nominal' => 75000, 'alasan' => 'Tarif awal fixture']);
         Dues::catchUp();
 
         $res = $this->as($warga)->getJson('/api/v1/dues/my')->assertOk();

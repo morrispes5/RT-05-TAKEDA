@@ -14,6 +14,7 @@ import 'air_bersih_link.dart';
 import 'content_admin.dart';
 import 'dues_admin.dart';
 import 'dues_confirmations.dart';
+import 'dues_obligations.dart';
 import 'finance_actions.dart';
 import 'flexible_payment.dart';
 import 'house_finance.dart';
@@ -1077,13 +1078,22 @@ class MoreAdminPage extends ConsumerWidget {
               subtitle: const Text('Artikel, album, fasilitas, dan profil RT. Tampil setelah diterbitkan'),
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContentAdminPage())),
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.price_change_outlined, color: Brand.navy),
-              title: const Text('Tarif iuran'),
-              subtitle: const Text('Riwayat tarif dan tarif baru untuk bulan berikutnya'),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DuesRatesPage())),
-            ),
+            if (ref.watch(sessionProvider).akun?.keuanganFleksibel == true)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.price_change_outlined, color: Brand.navy),
+                title: const Text('Iuran wajib'),
+                subtitle: const Text('Nominal wajib tiap rumah dan tarif umum'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DuesObligationsPage())),
+              )
+            else
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.price_change_outlined, color: Brand.navy),
+                title: const Text('Tarif iuran'),
+                subtitle: const Text('Riwayat tarif dan tarif baru untuk bulan berikutnya'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DuesRatesPage())),
+              ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.key_outlined, color: Brand.navy),

@@ -9,6 +9,7 @@ use App\Domain\Finance\OldBook;
 use App\Exceptions\DomainConflict;
 use App\Http\Responses\Api;
 use App\Http\Responses\Present;
+use App\Models\Rumah;
 use App\Models\TagihanIuran;
 use App\Models\TarifIuran;
 use App\Support\Audit;
@@ -170,6 +171,34 @@ class FlexibleFinanceController extends Controller
         self::enabled();
 
         return Api::data(DB::table('tarif_rumah')->where('rumah_id', $id)->orderByDesc('mulai_periode')->get());
+    }
+
+    /** ADR63: iuran wajib semua rumah aktif dalam satu daftar; yang tanpa tarif khusus mengikuti tarif umum. */
+    public function obligations(): JsonResponse
+    {
+        self::enabled();
+        $now = now('Asia/Jakarta')->startOfMonth()->toDateString();
+        $common = Dues::rateFor(Dues::period(substr($now, 0, 7)))->nominal;
+        $next = TarifIuran::whereNull('dibatalkan_at')->where('mulai_periode', '>', $now)->orderBy('mulai_periode')->first();
+        $versions = DB::table('tarif_rumah')->whereNull('dibatalkan_at')->orderBy('mulai_periode')->get()->groupBy('rumah_id');
+        $rows = Rumah::with('penghunianAktif.keluarga.keanggotaanAktif.warga')->whereNull('archived_at')->get()
+            ->sortBy('kode_rumah', SORT_NATURAL)->map(function (Rumah $r) use ($versions, $now, $common) {
+                $own = $versions[$r->id] ?? collect();
+                $active = $own->where('mulai_periode', '<=', $now)->last();
+                $later = $own->where('mulai_periode', '>', $now)->first();
+                $special = $active?->mode === 'khusus';
+
+                return ['rumah_id' => $r->id, 'kode_rumah' => $r->kode_rumah, 'alamat' => $r->alamat(), 'tagihan_aktif' => $r->tagihan_aktif,
+                    'kepala' => $r->penghunianAktif?->keluarga?->keanggotaanAktif->map->warga->filter()->firstWhere('is_kepala', true)?->nama,
+                    'mode' => $special ? 'khusus' : 'umum', 'nominal' => $special ? (int) $active->nominal : $common,
+                    'alasan' => $special ? $active->alasan : null,
+                    'berikutnya' => $later ? ['mode' => $later->mode, 'nominal' => $later->nominal === null ? null : (int) $later->nominal,
+                        'mulai_periode' => substr($later->mulai_periode, 0, 7)] : null];
+            })->values();
+
+        return Api::data(['periode' => substr($now, 0, 7), 'tarif_umum' => $common,
+            'tarif_umum_berikutnya' => $next ? ['nominal' => $next->nominal, 'mulai_periode' => $next->mulai_periode->format('Y-m')] : null,
+            'rumah' => $rows]);
     }
 
     public function storeRate(Request $request, string $id, ?string $rateId = null): JsonResponse

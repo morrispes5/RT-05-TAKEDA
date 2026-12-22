@@ -1,5 +1,20 @@
 # Progress — RT05 TAKEDA
 
+## Iuran wajib per rumah (ADR63) — Selasa 22 Desember 2026
+
+Permintaan Pak RT lewat pemilik. Branch `codex/m18-iuran-wajib` di atas `main` `75f4752`. Pemilik mengizinkan rilis
+("Gas rilis", 22 Des): PR → CI → merge → server production → APK. Bukti deploy dan APK dicatat setelah selesai.
+
+- **Server:** `GET /admin/dues-obligations`; `setHouseRate` menggantikan versi aktif bulan yang sama. Tanpa migrasi.
+- **Mobile:** layar `dues_obligations.dart` (Lainnya → Iuran wajib); form nominal memilih bulan depan dan punya alasan cepat;
+  bawaan kurang = tunggakan, lebih = sumbangan, dengan penjaga bila bulan lain masih menunggak.
+- **Tes lama diperbaiki:** `FinanceTest::test_my_dues_separates_arrears…` gagal khusus Desember 2026 (dua bulan lalu = Oktober,
+  tarifnya sudah dibuat migrasi). Bukan akibat perubahan ini, tetapi akan membuat CI merah.
+- **Bukti lokal (Postgres 17):** rest-api 487 lulus, 3 dilewati, 0 gagal (tiga bagian paralel). Flutter 390/390, `flutter analyze` bersih, Pint, `redocly lint`, `check-repo` lulus.
+- **Belum:** uji di HP nyata; jawaban Pak RT soal rumah 85 rb dan rumah yang tidak pernah membayar.
+- **Urutan rilis:** server dulu, baru APK (layar baru memerlukan endpoint baru). APK lama tetap jalan, tetapi bawaannya masih
+  "lunas sesuai kemampuan" sampai pengurus memperbarui aplikasi.
+
 ## M16 — Backup harian Neon melalui GitHub Actions (12 Desember 2026)
 
 - `backup-harian.yml` menggantikan jadwal VPS untuk dump produksi pukul 02.00 WIB dan mendukung pemicu manual.
