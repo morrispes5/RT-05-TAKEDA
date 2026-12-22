@@ -58,7 +58,8 @@ selain `.well-known` 403; `Options -Indexes`; MIME APK + `versi.json` no-cache; 
 AutoSSL terbukti. Zip **tidak** berisi `.env`, isi `storage/`, `public_html/unduh/`, atau paket dev; `release-zip.php check`
 menolak paket yang melanggar. `.env` API/web dibuat sekali di hosting (privat). Upgrade: ekstrak zip baru di atasnya
 (storage, `.env`, `unduh/` tidak tersentuh), lalu `config:cache`/`view:cache` lewat cron sekali jalan; berkas yang dihapus
-di commit baru tidak ikut terhapus (bersihkan manual bila perlu).
+di commit baru tidak ikut terhapus (bersihkan manual bila perlu). Deploy berkas satu per satu yang mengubah `routes/`
+wajib menyingkirkan `bootstrap/cache/routes-v7.php` aplikasi itu (atau `route:cache`); bila tidak, rute baru 404.
 
 Pemasangan: `infra/shared/install-release.php` (sementara di `public_html` dengan nama + token acak, lalu dihapus)
 menyambung potongan zip dari `~/rt05-upload/` (File Manager/alat browser membatasi unggah ≤10 MB per berkas) atau

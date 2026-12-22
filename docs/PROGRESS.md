@@ -2,8 +2,31 @@
 
 ## Iuran wajib per rumah (ADR63) — Selasa 22 Desember 2026
 
-Permintaan Pak RT lewat pemilik. Branch `codex/m18-iuran-wajib` di atas `main` `75f4752`. Pemilik mengizinkan rilis
-("Gas rilis", 22 Des): PR → CI → merge → server production → APK. Bukti deploy dan APK dicatat setelah selesai.
+Permintaan Pak RT lewat pemilik; rilis atas perintah "Gas rilis" dan "lu rilis aja" (22 Des).
+
+- **PR #135** merge ke `main` = `c209a21`, 22 Des 12.14 WIB, dengan penjaga SHA kepala; semua pemeriksaan CI hijau.
+- **Pemeriksaan hosting sebelum deploy** (setelah insiden ransomware Biznet 14 Des): struktur 76 folder dibandingkan dengan Git
+  `0e4c487`; ukuran semua berkas aplikasi cocok, isi 55 berkas penting (rute, konfigurasi, bootstrap, middleware, keuangan)
+  dan `index.php`/`index-api.php`/`.htaccess` identik. Yang berubah sejak 17 Nov hanya env dan cache konfigurasi dari
+  rotasi rahasia 16 Des. `vendor/` tidak dibandingkan.
+- **Deploy server 12.19–12.20 WIB:** titik pulih Neon `cadangan-sebelum-deploy-pr135-20261222` (`br-autumn-wave-b3mruqs0`);
+  3 berkas (`FlexibleDues.php`, `FlexibleFinanceController.php`, `routes/api.php`) terpasang, sha256 = `main`. Berkas lama di
+  `~/rt05/rollback-pr135/`. Tanpa migrasi dan tanpa perubahan env.
+- **Cache rute:** hosting menyimpan `api/bootstrap/cache/routes-v7.php` sejak 9 Nov, sehingga rute baru 404. Berkas itu dipindah ke
+  folder rollback; API kini membaca `routes/api.php` langsung. **Setiap deploy yang mengubah rute wajib melakukan ini**
+  atau menjalankan `route:cache`.
+- **Cek setelah deploy:** `/api/v1/admin/dues-obligations` 401 tanpa login (sebelumnya 404) di kedua domain; `/health/ready`,
+  `/up`, `/api/v1/`, `/` 200; rute tak dikenal tetap 404; tidak ada log error baru; pelanggaran keuangan 0; 8 tarif khusus
+  aktif tidak berubah. Layar dengan akun pengurus belum dicoba.
+- **Rollback:** salin balik isi `~/rt05/rollback-pr135/` ke `~/rt05/api/` (`__` = `/`, `routes-v7.php` ke `bootstrap/cache/`).
+- **APK 1034 (1.0.0):** run #34 (id 50979125249, `prod`, dari `c209a21`); environment `release` disetujui agent atas perintah rilis
+  pemilik; artifact `rt05-takeda-prod-release-34` (id 17515325264, kedaluwarsa 22 Mar 2027). arm64-v8a versionCode 3034
+  (23.211.332 B, sha256 `56316678…1ad7`), armeabi-v7a 2034 (21.078.800 B, `a293330f…1763`); sertifikat = kunci rilis tetap;
+  `libapp.so` hanya memuat `https://rt05takeda.com`. **Tayang 12.28 WIB** di `/unduh`; unduhan publik kedua APK cocok dan
+  `/aplikasi` menampilkan 1034. Catatan di `versi.json` dirapikan satu baris karena build membuang tanda `>`, jadi hash
+  `versi.json` berbeda dari artifact. Rollback: `~/rt05/rollback-apk-1034/versi-1033.json`. APK di Drive masih 1033.
+
+Rincian perubahan:
 
 - **Server:** `GET /admin/dues-obligations`; `setHouseRate` menggantikan versi aktif bulan yang sama. Tanpa migrasi.
 - **Mobile:** layar `dues_obligations.dart` (Lainnya → Iuran wajib); form nominal memilih bulan depan dan punya alasan cepat;
@@ -12,11 +35,16 @@ Permintaan Pak RT lewat pemilik. Branch `codex/m18-iuran-wajib` di atas `main` `
   tarifnya sudah dibuat migrasi). Bukan akibat perubahan ini, tetapi akan membuat CI merah.
 - **Bukti lokal (Postgres 17):** rest-api 487 lulus, 3 dilewati, 0 gagal (tiga bagian paralel). Flutter 390/390, `flutter analyze` bersih, Pint, `redocly lint`, `check-repo` lulus.
 - **Belum:** uji di HP nyata; jawaban Pak RT soal rumah 85 rb dan rumah yang tidak pernah membayar.
-- **Urutan rilis:** server dulu, baru APK (layar baru memerlukan endpoint baru). APK lama tetap jalan, tetapi bawaannya masih
-  "lunas sesuai kemampuan" sampai pengurus memperbarui aplikasi.
+- APK lama tetap jalan, tetapi bawaannya masih "lunas sesuai kemampuan" sampai pengurus memperbarui ke 1034.
 
 ## M16 — Backup harian Neon melalui GitHub Actions (12 Desember 2026)
 
+- **22 Des 2026, diperbaiki:** backup terjadwal gagal 15–22 Des ("pg_dump gagal"; terakhir sukses 14 Des) sementara sandi role
+  `rt05_backup` diganti 15–16 Des setelah insiden Biznet dan secret `DATABASE_URL` environment `neon-backup` masih dari 12 Des.
+  Pemilik menjalankan penggantian sandi di Neon; secret diperbarui 12.33 WIB tanpa nilainya terlihat agent. Run manual
+  50981974530 sukses, artifact 434.494 B (14 Des: 432.945 B). Run terjadwal berikutnya dan latihan pemulihan belum
+  dibuktikan. Salinan ke Google Drive ditunda pemilik. **Mengganti sandi `rt05_backup` harus selalu diikuti memperbarui
+  secret ini.**
 - `backup-harian.yml` menggantikan jadwal VPS untuk dump produksi pukul 02.00 WIB dan mendukung pemicu manual.
   `infra/scripts/pg-dump-custom.sh` dipakai bersama dengan `backup-drill.sh` untuk format custom PostgreSQL 17.
 - Dump dienkripsi dengan age sebelum diunggah sebagai artifact 14 hari pada repo publik. URL koneksi berasal dari
