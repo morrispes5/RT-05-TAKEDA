@@ -60,14 +60,26 @@ tetap lunas (tanpa tunggakan), dan pencatatan tunai/transfer. Sudah di `main` (2
 memakai `--sampai=2026-09 --putihkan`; saldo awal kas resmi tetap diisi bendahara sekali (belum ada angkanya).
 Bug pendaftaran ke rumah hasil impor diperbaiki (ADR53 butir 4). Pratinjau staging (ADR52) perlu impor ulang setelah deploy.
 
-## LANJUTKAN DARI SINI — iuran wajib per rumah (Selasa 22 Des 2026, ADR63)
+## LANJUTKAN DARI SINI — tab Iuran di website (Rabu 23 Des 2026, ADR64)
+
+Halaman `/pengurus/iuran` (Catat, Excel, Tutup buku) dan API-nya ada di branch `codex/m18-admin-iuran-web`. Status merge dan deploy
+ada di PROGRESS paling atas. Cara coba tanpa data asli: pratinjau statis (Vercel) atau website lokal tanpa `RT05_CONTENT_API`.
+
+Urutan deploy ke hosting: (1) titik pulih Neon; (2) migrasi `2026_12_23_000100_m18_tutup_buku` saja, lalu grant tabel baru ke role
+runtime dan catat di tabel `migrations`; (3) salin berkas lama ke `~/rt05/rollback-…/`; (4) pasang berkas API, lalu website dan
+`public_html/build`; (5) singkirkan `bootstrap/cache/routes-v7.php` di **api dan web**; (6) cek 401 tanpa login, lalu pengurus
+mencoba dengan akun sendiri. Jangan mencatat pembayaran uji di production.
+
+Setelah itu: pemilik/Pak RT mengisi saldo awal kas; Mas Wira mencatat Oktober–Desember; tutup buku 2026 bisa mulai 1 Januari 2027.
+
+## Iuran wajib per rumah (Selasa 22 Des 2026, ADR63)
 
 **Sudah rilis 22 Des:** PR #135 di `main` `c209a21`, server production 12.19 WIB (3 berkas, tanpa migrasi), APK **1034** tayang
 12.28 WIB. Bukti dan rollback di PROGRESS paling atas. Cache rute API di hosting sudah disingkirkan: deploy berikutnya yang
 mengubah rute harus mengeceknya lagi (SHARED_HOSTING). Belum dicoba dengan akun pengurus di HP nyata. Nominal khusus Januari 2027 harus diisi sebelum tagihan dibuat 1 Januari 00.10 WIB; sesudahnya
 baru berlaku Februari atau lewat *Koreksi tagihan*. **12 rumah rutin 85 rb sudah diisi 22 Des** (berlaku Januari 2027; bukti di
-PROGRESS). Menunggu Pak RT: 32 rumah tanpa catatan bayar Januari–September 2026 (8 di antaranya kosong). Menunggu pemilik:
-halaman admin iuran di website dibangun atau tidak (contoh saja, lihat ADR63). Serah terima direncanakan 10 Januari 2027.
+PROGRESS). Menunggu Pak RT: 32 rumah tanpa catatan bayar Januari–September 2026 (8 di antaranya kosong). Halaman
+admin iuran di website sudah dibangun (ADR64). Serah terima direncanakan 10 Januari 2027.
 
 **Backup harian terbukti (23 Des):** run terjadwal sukses dan pemulihannya lulus dengan isi identik (PROGRESS, bagian backup).
 Sisa: pemilik menyalin kunci `age` ke Drive pribadi; salinan backup di luar GitHub; foto dan `.env` hosting belum dibackup.
