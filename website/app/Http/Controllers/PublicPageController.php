@@ -66,4 +66,10 @@ class PublicPageController extends Controller
     {
         return view('pengurus', ['screen' => $screen, 'articles' => SiteContent::articles(), 'albums' => SiteContent::albums()]);
     }
+
+    /** ADR64: tab Iuran. Halaman tidak memuat data apa pun; isinya dibaca browser dari API dengan sesi pengurus. */
+    public function dues(): View
+    {
+        return view('pengurus-iuran', ['screen' => 'iuran', 'aset' => ['resources/css/iuran.css', 'resources/js/iuran/main.js']]);
+    }
 }

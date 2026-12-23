@@ -94,7 +94,7 @@ class SiteContent
             ['/', '/profil', '/fasilitas', '/dokumentasi', '/artikel', '/kontak', '/aplikasi', '/kebijakan-privasi', '/pengurus'],
             array_map(fn ($a) => '/artikel/'.$a['slug'], self::articles()),
             array_map(fn ($a) => '/dokumentasi/'.$a['slug'], self::albums()),
-            array_map(fn ($screen) => '/pengurus/'.$screen, ['masuk', 'artikel', 'artikel/editor', 'dokumentasi', 'dokumentasi/editor', 'profil', 'pratinjau'])
+            array_map(fn ($screen) => '/pengurus/'.$screen, ['masuk', 'artikel', 'artikel/editor', 'dokumentasi', 'dokumentasi/editor', 'profil', 'pratinjau', 'iuran'])
         );
     }
 

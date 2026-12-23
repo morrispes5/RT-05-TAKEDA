@@ -18,4 +18,5 @@ Route::get('/pengurus', [PublicPageController::class, 'management'])->name('peng
 foreach (['masuk', 'artikel', 'artikel/editor', 'dokumentasi', 'dokumentasi/editor', 'profil', 'pratinjau'] as $screen) {
     Route::get('/pengurus/'.$screen, [PublicPageController::class, 'management'])->defaults('screen', $screen);
 }
+Route::get('/pengurus/iuran', [PublicPageController::class, 'dues']);
 Route::redirect('/pengurus/konten', '/pengurus');
