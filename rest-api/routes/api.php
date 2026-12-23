@@ -9,6 +9,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\DuesBookController;
 use App\Http\Controllers\DuesConfirmationController;
 use App\Http\Controllers\EmergencyController;
 use App\Http\Controllers\FinanceController;
@@ -227,6 +228,12 @@ Route::middleware(['auth:sanctum', 'akun:pengurus'])->prefix('admin')->group(fun
     Route::post('dues-payments/preview', [FlexibleFinanceController::class, 'preview']);
     Route::post('dues-confirmations/{id}/approve', [FlexibleFinanceController::class, 'approve'])->whereUuid('id');
     Route::get('dues-obligations', [FlexibleFinanceController::class, 'obligations']);
+    // ADR64: tab Iuran di web pengurus.
+    Route::get('dues-book', [DuesBookController::class, 'show']);
+    Route::post('dues-payments/batch', [DuesBookController::class, 'store']);
+    Route::post('dues-payments/batch-reverse', [DuesBookController::class, 'reverse']);
+    Route::post('year-closings', [DuesBookController::class, 'close']);
+    Route::post('year-closings/{id}/reopen', [DuesBookController::class, 'reopen'])->whereUuid('id');
     Route::get('houses/{id}/dues-rates', [FlexibleFinanceController::class, 'rates'])->whereUuid('id');
     Route::post('houses/{id}/dues-rates', [FlexibleFinanceController::class, 'storeRate'])->whereUuid('id');
     Route::post('houses/{id}/dues-rates/{rateId}/correct', [FlexibleFinanceController::class, 'storeRate'])->whereUuid(['id', 'rateId']);

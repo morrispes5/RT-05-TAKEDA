@@ -27,11 +27,11 @@ function xsrf() {
 
 async function csrf() { await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin', headers: { Accept: 'application/json' } }); }
 
-export async function request(method, path, body, { raw = false } = {}) {
+export async function request(method, path, body, { raw = false, headers: extra = {} } = {}) {
     const mutation = method !== 'GET';
     if (mutation && !xsrf()) await csrf();
     const send = () => {
-        const headers = { Accept: 'application/json' };
+        const headers = { Accept: 'application/json', ...extra };
         if (mutation) headers['X-XSRF-TOKEN'] = xsrf() || '';
         if (body && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
         return fetch(BASE + path, {

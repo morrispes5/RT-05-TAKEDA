@@ -36,6 +36,7 @@ Migration `2026_10_25_000300_m18_finance_ledger.php` menambah:
 | Tabel | Relasi dan aturan |
 | --- | --- |
 | tarif_rumah | Rumah, mulai_periode, mode khusus/umum, nominal, alasan, pembuat; versi dibatalkan + pengganti, satu versi aktif per rumah/bulan |
+| tutup_buku | Tahun, saldo_buku, uang_tunai, uang_rekening, catatan, penutup; buka lagi mengisi dibatalkan_at dan alasan, satu penutupan aktif per tahun. Trigger menolak kas dan pembayaran bertanggal tahun tertutup (ADR64) |
 | tagihan_iuran | Tambahan tarif_rumah_id; nominal_tagihan tetap snapshot immutable |
 | pembayaran_iuran | nominal_sumbangan, nominal_titipan, versi_keuangan, metode (tunai/transfer, kosong untuk catatan lama — ADR53); total penerimaan tetap sama dengan kas masuk |
 | alokasi_pembayaran | Sumber XOR pembayaran_id / penggunaan_titipan_id; beberapa alokasi parsial per tagihan diperbolehkan |

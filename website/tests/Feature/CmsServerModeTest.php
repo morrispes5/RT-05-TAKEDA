@@ -51,4 +51,13 @@ class CmsServerModeTest extends TestCase
             ->assertSee('id="cms-seeds"', false)->assertSee('tidak mengubah website publik')
             ->assertDontSee('data-cms-account', false);
     }
+
+    /** ADR64: menu Iuran baru dibuka setelah sesi terbukti pengurus, dan halamannya tidak memuat data dari server web. */
+    public function test_dues_tab_is_hidden_until_the_session_is_proven_and_ships_no_data(): void
+    {
+        config(['services.rt05_content.api' => 'http://api.test']);
+        $this->get('/pengurus')->assertOk()->assertSee('<a href="/pengurus/iuran" data-khusus-pengurus hidden>', false);
+        $this->get('/pengurus/iuran')->assertOk()->assertSee('data-mode="server"', false)->assertDontSee('Contoh, tidak tersimpan')
+            ->assertSee('noindex, nofollow')->assertDontSee('cms-seeds', false);
+    }
 }

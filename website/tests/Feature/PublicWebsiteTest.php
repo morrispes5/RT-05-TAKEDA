@@ -29,7 +29,7 @@ class PublicWebsiteTest extends TestCase
      */
     public function test_unknown_routes_and_unknown_content_are_not_silently_served(): void
     {
-        foreach (['/admin', '/artikel/tidak-ada', '/dokumentasi/tidak-ada', '/pengurus/tidak-ada', '/pengurus/iuran', '/pengurus/warga', '/tidak-ada'] as $path) {
+        foreach (['/admin', '/artikel/tidak-ada', '/dokumentasi/tidak-ada', '/pengurus/tidak-ada', '/pengurus/iuran/tidak-ada', '/pengurus/warga', '/tidak-ada'] as $path) {
             $this->get($path)->assertNotFound();
         }
     }
@@ -43,10 +43,18 @@ class PublicWebsiteTest extends TestCase
             $this->get($path)->assertOk()->assertSee('Pratinjau')
                 ->assertSee('tidak mengubah website publik')
                 ->assertDontSee('href="/pengurus/warga"', false)
-                ->assertDontSee('href="/pengurus/iuran"', false);
+                ->assertSee('href="/pengurus/iuran"', false);
             $this->post($path)->assertStatus(405);
         }
         $this->get('/pengurus/masuk')->assertDontSee('type="password"', false);
+    }
+
+    /** ADR64: tanpa API, tab Iuran memakai contoh fiktif di browser; server tidak menerima tulisan apa pun. */
+    public function test_dues_tab_runs_on_sample_data_without_an_api(): void
+    {
+        $this->get('/pengurus/iuran')->assertOk()->assertSee('data-mode="demo"', false)->assertSee('Contoh, tidak tersimpan')
+            ->assertSee('noindex, nofollow')->assertDontSee('type="password"', false);
+        $this->post('/pengurus/iuran')->assertStatus(405);
     }
 
     /**

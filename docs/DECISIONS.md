@@ -1126,3 +1126,30 @@ kata, lega; tutup buku per tahun; ekspor berupa **Excel** yang memakai susunan r
 tidak menyimpan warna, rumus, dan sel gabungan. Impor buku lama membatasi iuran sebesar tarif, sehingga Januari–September
 12 rumah 85 rb tercatat 75 rb di aplikasi; ekspor wajib memakai berkas bendahara sebagai cetakan dan hanya mengisi bulan yang
 dicatat di aplikasi, atau kelebihan lama diimpor lebih dulu.
+
+### ADR64 — Tab Iuran di area pengurus website (23 Des 2026)
+
+Konteks: bendahara mencatat ratusan pembayaran tiap bulan; di HP satu rumah satu form terlalu lambat. Pemilik menyetujui contoh
+v3 dan meminta langsung dibangun di dalam admin yang sudah ada, berwarna biru, sedikit kata, khusus iuran.
+
+Keputusan:
+
+1. Login web diperluas ke **satu** tab baru, `/pengurus/iuran`. Artikel, Dokumentasi, dan Profil tidak berubah. Menu tampil setelah
+   sesi terbukti pengurus; hak tetap diperiksa API pada setiap permintaan. Halaman web sendiri tidak memuat data.
+2. Tiga bagian: **Catat** (satu bulan, per blok, banyak rumah sekali simpan), **Excel**, **Tutup buku**. Data warga lain, kas selain
+   saldo awal, dan persetujuan akun tetap di aplikasi.
+3. Penerimaan banyak rumah adalah satu transaksi: semua masuk atau tidak sama sekali. Tiap rumah tetap punya nomor bukti sendiri dan
+   dibatalkan dengan pembalikan. Sisa yang dilihat bendahara ikut dikirim; bila berubah, server menolak (409) dan data dimuat ulang.
+4. Uang lebih: yang pas menutup tunggakan = melunasi tunggakan tertua; sisa kecil di atasnya (di bawah satu bulan iuran) = sumbangan.
+   Selain itu bendahara memilih tunggakan, sumbangan, atau titipan (mengikuti ADR63 butir 4), termasuk lebih sebesar satu bulan iuran
+   ke atas: bisa jadi bayar di muka, bisa jadi kelebihan satu nol.
+5. **Excel** dibuat di browser dengan susunan rekap bendahara. "Isi Excel saya" memakai berkasnya sebagai cetakan: hanya kotak kosong
+   yang diisi, angka lama tidak pernah ditimpa, perbedaan ditampilkan. Berkas dan nama di dalamnya tidak dikirim ke server.
+   Merah di lembar itu mengikuti rekap bendahara; layar lain tidak memakai merah.
+6. **Tutup buku** per tahun, mulai 1 Januari tahun berikutnya. Uang tunai + rekening dicocokkan dengan saldo buku; selisih wajib diberi
+   catatan. Setelah ditutup, database menolak uang bertanggal tahun itu; tunggakan lama tetap bisa dibayar dengan tanggal baru. Buka
+   lagi memakai alasan dan tercatat di audit.
+7. Tanpa API (pratinjau Vercel, CI) tab memakai rumah fiktif di memori browser, berguna untuk latihan pengurus.
+8. Draf yang belum disimpan ada di `sessionStorage` tab itu saja: ID rumah dan nominal, tanpa nama; hilang saat tab ditutup atau keluar.
+   Draf menyimpan keadaan tagihan saat ditulis; bila tagihannya berubah (mis. koneksi putus setelah tersimpan) draf dibuang dan
+   rumahnya disebut, supaya uang tidak tercatat dua kali.

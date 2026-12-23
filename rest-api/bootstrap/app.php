@@ -8,6 +8,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\ApiError;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -51,6 +52,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(fn () => true);
         $exceptions->render(fn (Throwable $e, Request $request) => ApiError::fromThrowable($e, $request));
         $exceptions->dontReportDuplicates();
+        // ADR64: trigger rt05_tahun_ditutup menolak dari semua jalur; pengurus melihat alasannya, bukan error 500.
+        $exceptions->map(QueryException::class, fn (QueryException $e) => $e->getCode() === 'RT001'
+            ? new DomainConflict('BOOK_YEAR_CLOSED', 'Buku tahun itu sudah ditutup. Buka lagi dulu.') : $e);
         // Pelanggaran aturan bisnis yang wajar (nominal salah, versi basi) bukan error server.
         $exceptions->dontReport([DomainConflict::class]);
     })->create();

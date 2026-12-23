@@ -20,7 +20,7 @@
     <meta property="og:image" content="{{ \App\Http\Controllers\PublicPageController::origin() }}/images/og-image.jpg">
     @stack('jsonld')
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo/rt05-mark.svg') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', ...($aset ?? [])])
 </head>
 <body class="@yield('body_class')">
     <a href="#konten" class="skip-link">Lewati ke konten</a>

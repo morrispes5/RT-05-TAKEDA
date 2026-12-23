@@ -1,5 +1,24 @@
 # Progress — RT05 TAKEDA
 
+## Tab Iuran di area pengurus (ADR64) — Rabu 23 Desember 2026
+
+Permintaan pemilik 23 Des ("langsung aja bikinin webnya", "tambahin lagi iuran", "langsung aja pakai bisnet"). Branch
+`codex/m18-admin-iuran-web`.
+
+- **API:** `GET /admin/dues-book`, `POST /admin/dues-payments/batch`, `POST /admin/dues-payments/batch-reverse`,
+  `POST /admin/year-closings`, `POST /admin/year-closings/{id}/reopen`; tabel `tutup_buku` + trigger pengunci tahun
+  (migrasi `2026_12_23_000100_m18_tutup_buku`).
+- **Website:** `resources/js/iuran/`, `resources/css/iuran.css`, `pengurus-iuran.blade.php`, menu bersama
+  `partials/pengurus-nav.blade.php`. Pratinjau statis memakai rumah fiktif.
+- **Uji browser** (API lokal, 188 rumah fiktif, dikerjakan bersama agent Sonnet): 15 temuan, semuanya diperbaiki dan diulang. Terpenting:
+  cicilan bisa tercatat dua kali bila koneksi putus lalu halaman dimuat ulang; Transfer diabaikan untuk draf dari Excel; lebih besar
+  diam-diam menjadi sumbangan. Aksesibilitas (axe AA) bersih di 360–1920 px.
+- **CI image API:** ekstensi Redis dikunci ke 6.3.0 karena 6.4.0 (baru rilis) belum bisa dipasang `install-php-extensions`
+  (`php_phpser_api.h` tidak ada). Hosting production tidak memakai image ini.
+- **Belum diuji:** Firefox/Safari, layar sentuh sungguhan, dua pengurus mencatat bersamaan di dua komputer.
+- **Belum dipasang di production.** Deploy butuh: titik pulih Neon, migrasi di atas saja (`--path`; migrasi ADR61 punya jadwal
+  sendiri), grant tabel baru untuk role runtime, buang cache rute API dan cache web, lalu login cPanel oleh pemilik.
+
 ## Iuran wajib per rumah (ADR63) — Selasa 22 Desember 2026
 
 Permintaan Pak RT lewat pemilik; rilis atas perintah "Gas rilis" dan "lu rilis aja" (22 Des).

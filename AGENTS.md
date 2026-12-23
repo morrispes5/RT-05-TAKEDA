@@ -9,7 +9,7 @@ Dokumen frontend dari repository asal tetap menjadi bukti baseline. Sejak M01 do
 ## Aturan yang harus dipertahankan
 
 - Nama produk RT05 TAKEDA; singkatan Taman Kedaung.
-- Halaman website publik tidak memerlukan akun. Login operasional terbatas pada pengelolaan Artikel dan Dokumentasi.
+- Halaman website publik tidak memerlukan akun. Login operasional (khusus pengurus) terbatas pada Artikel, Dokumentasi, Profil RT05, dan tab Iuran (ADR64).
 - Data warga, rumah, keluarga, pengaduan, aspirasi, agenda, iuran, kas, token, dan notifikasi dilayani mobile.
 - Iuran Rp75.000 per rumah per bulan; pembayaran offline; pengurus mencatat; tanpa payment gateway.
 - Tidak ada tombol bayar online, dompet, QRIS pembayaran otomatis, checkout, atau webhook pembayaran.
