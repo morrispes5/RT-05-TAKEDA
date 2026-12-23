@@ -1140,8 +1140,9 @@ Keputusan:
    saldo awal, dan persetujuan akun tetap di aplikasi.
 3. Penerimaan banyak rumah adalah satu transaksi: semua masuk atau tidak sama sekali. Tiap rumah tetap punya nomor bukti sendiri dan
    dibatalkan dengan pembalikan. Sisa yang dilihat bendahara ikut dikirim; bila berubah, server menolak (409) dan data dimuat ulang.
-4. Uang lebih: persis sebesar tunggakan = melunasi tunggakan tertua. Selain itu bendahara memilih tunggakan, sumbangan, atau titipan
-   (mengikuti ADR63 butir 4).
+4. Uang lebih: yang pas menutup tunggakan = melunasi tunggakan tertua; sisa kecil di atasnya (di bawah satu bulan iuran) = sumbangan.
+   Selain itu bendahara memilih tunggakan, sumbangan, atau titipan (mengikuti ADR63 butir 4), termasuk lebih sebesar satu bulan iuran
+   ke atas: bisa jadi bayar di muka, bisa jadi kelebihan satu nol.
 5. **Excel** dibuat di browser dengan susunan rekap bendahara. "Isi Excel saya" memakai berkasnya sebagai cetakan: hanya kotak kosong
    yang diisi, angka lama tidak pernah ditimpa, perbedaan ditampilkan. Berkas dan nama di dalamnya tidak dikirim ke server.
    Merah di lembar itu mengikuti rekap bendahara; layar lain tidak memakai merah.
@@ -1150,3 +1151,5 @@ Keputusan:
    lagi memakai alasan dan tercatat di audit.
 7. Tanpa API (pratinjau Vercel, CI) tab memakai rumah fiktif di memori browser, berguna untuk latihan pengurus.
 8. Draf yang belum disimpan ada di `sessionStorage` tab itu saja: ID rumah dan nominal, tanpa nama; hilang saat tab ditutup atau keluar.
+   Draf menyimpan keadaan tagihan saat ditulis; bila tagihannya berubah (mis. koneksi putus setelah tersimpan) draf dibuang dan
+   rumahnya disebut, supaya uang tidak tercatat dua kali.

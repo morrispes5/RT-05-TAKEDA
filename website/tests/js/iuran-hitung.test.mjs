@@ -39,9 +39,20 @@ test('lebih yang tidak pas selama masih menunggak harus dipilih (ADR63)', () => 
     assert.equal(rencana(h, 2026, 11, 85000, 'sumbangan').sumbangan, 10000);
 });
 
+test('lebih sebesar satu bulan iuran ke atas ditanya dulu, tidak langsung jadi sumbangan', () => {
+    const satu = rumah({ 11: 75000 }), tiga = rumah({ 9: 75000, 10: 75000, 11: 75000 });
+    assert.equal(rencana(satu, 2026, 11, 149000).perlu, false);
+    assert.equal(rencana(satu, 2026, 11, 150000).perlu, true, 'bisa jadi bayar di muka');
+    assert.equal(rencana(satu, 2026, 11, 750000).perlu, true, 'bisa jadi kelebihan satu nol');
+    const r = rencana(tiga, 2026, 11, 450000);
+    assert.equal(r.perlu, true); assert.deepEqual(r.pilihan, ['tunggakan', 'tunggakan-titipan', 'sumbangan', 'titipan']);
+    const muka = rencana(tiga, 2026, 11, 450000, 'tunggakan-titipan');
+    assert.equal(muka.titipan, 225000); assert.equal(muka.lebih, 'titipan'); assert.equal(muka.periode.length, 3);
+});
+
 test('jumlah uang selalu utuh: alokasi + sumbangan + titipan = nominal', () => {
     for (const h of [rumah({ 9: 75000, 10: 50000, 11: 85000 }, 85000), rumah({ 11: 75000 }), rumah({ 0: 75000, 5: 10000, 11: 75000 })]) {
-        for (let n = 5000; n <= 400000; n += 5000) for (const c of [undefined, 'tunggakan', 'sumbangan', 'titipan']) {
+        for (let n = 5000; n <= 400000; n += 5000) for (const c of [undefined, 'tunggakan', 'tunggakan-titipan', 'sumbangan', 'titipan']) {
             const r = rencana(h, 2026, 11, n, c);
             if (!r.perlu) assert.equal(Math.min(n, r.sisa) + r.sumbangan + r.titipan, n, `${n} ${c}`);
             assert.equal(r.kurang, r.perlu ? 0 : Math.max(0, r.sisa - n));
@@ -80,4 +91,5 @@ test('tempelan Excel: satu kolom, dua kolom, dan susunan blok / nomor', () => {
     assert.equal(cariKode(semua, dua[0].kode)?.kode, 'D1-3'); assert.equal(cariKode(semua, dua[1].kode), null);
     const templat = tempelan('D1\t/\t3\t75,000');
     assert.equal(cariKode(semua, templat[0].kode)?.kode, 'D1-3'); assert.equal(templat[0].nominal, 75000);
+    assert.deepEqual(tempelan('D1-3\t75.000\t25.000\nD1-4\t75'), [{ kode: 'D1-3', nominal: 100000, lebih: 'sumbangan' }, { kode: 'D1-4 75', nominal: 0, gagal: true }], 'yang terlewat tetap disebut');
 });

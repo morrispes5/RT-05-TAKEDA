@@ -10,6 +10,10 @@ Permintaan pemilik 23 Des ("langsung aja bikinin webnya", "tambahin lagi iuran",
   (migrasi `2026_12_23_000100_m18_tutup_buku`).
 - **Website:** `resources/js/iuran/`, `resources/css/iuran.css`, `pengurus-iuran.blade.php`, menu bersama
   `partials/pengurus-nav.blade.php`. Pratinjau statis memakai rumah fiktif.
+- **Uji browser** (API lokal, 188 rumah fiktif, dikerjakan bersama agent Sonnet): 15 temuan, semuanya diperbaiki dan diulang. Terpenting:
+  cicilan bisa tercatat dua kali bila koneksi putus lalu halaman dimuat ulang; Transfer diabaikan untuk draf dari Excel; lebih besar
+  diam-diam menjadi sumbangan. Aksesibilitas (axe AA) bersih di 360–1920 px.
+- **Belum diuji:** Firefox/Safari, layar sentuh sungguhan, dua pengurus mencatat bersamaan di dua komputer.
 - **Belum dipasang di production.** Deploy butuh: titik pulih Neon, migrasi di atas saja (`--path`; migrasi ADR61 punya jadwal
   sendiri), grant tabel baru untuk role runtime, buang cache rute API dan cache web, lalu login cPanel oleh pemilik.
 

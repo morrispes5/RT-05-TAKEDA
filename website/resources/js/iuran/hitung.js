@@ -35,25 +35,25 @@ export function rentang(daftar, tahun) {
 
 /**
  * Uang satu rumah untuk satu bulan → bulan yang dibayar dan nasib uang lebihnya.
- * Lebih yang pas menutup tunggakan langsung dibaca sebagai pembayaran bulan itu; selain itu pengurus memilih (perlu = true).
+ * Lebih yang pas menutup tunggakan dibaca sebagai pembayaran bulan itu, dan lebih yang kecil menjadi sumbangan (ADR63).
+ * Selain itu pengurus memilih (perlu = true): cicilan tunggakan, atau lebih sebesar satu bulan iuran ke atas (bisa jadi
+ * bayar di muka, bisa juga kelebihan ketik satu nol).
  */
 export function rencana(rumah, tahun, m, nominal, lebih) {
-    const ini = periode(tahun, m), sisa = rumah.bulan[m]?.sisa ?? 0, sisaUang = nominal - sisa;
-    const lain = rumah.tunggakan.filter(t => t.periode !== ini);
-    const dasar = { periode: [ini], sisa, lebih: null, kurang: Math.max(0, -sisaUang), sumbangan: 0, titipan: 0, perlu: false, pilihan: [] };
-    if (sisaUang <= 0) return dasar;
+    const ini = periode(tahun, m), sisa = rumah.bulan[m]?.sisa ?? 0, uangLebih = nominal - sisa;
+    const dasar = { periode: [ini], sisa, lebih: null, kurang: Math.max(0, -uangLebih), sumbangan: 0, titipan: 0, perlu: false, pilihan: [] };
+    if (uangLebih <= 0) return dasar;
 
     // Tunggakan paling lama ditutup lebih dulu.
     const tutup = []; let jumlah = 0;
-    for (const t of lain) { if (jumlah >= sisaUang) break; tutup.push(t.periode); jumlah += t.sisa; }
-    const pas = tutup.length > 0 && jumlah <= sisaUang;
-    const pilihan = [...(tutup.length ? ['tunggakan'] : []), 'sumbangan', 'titipan'];
-    const cara = pilihan.includes(lebih) ? lebih : pas ? 'tunggakan' : lain.length ? null : 'sumbangan';
-    if (cara === 'tunggakan') {
-        const semua = [...tutup, ini].sort(), akhir = sisaUang - jumlah;
-        return { ...dasar, periode: semua, sisa: sisa + jumlah, kurang: Math.max(0, -akhir), sumbangan: Math.max(0, akhir), pilihan, cara, tutup };
-    }
-    return { ...dasar, lebih: cara, sumbangan: cara === 'sumbangan' ? sisaUang : 0, titipan: cara === 'titipan' ? sisaUang : 0, perlu: cara === null, uangLebih: sisaUang, pilihan, cara, tutup };
+    for (const t of rumah.tunggakan) if (t.periode !== ini && jumlah < uangLebih) { tutup.push(t.periode); jumlah += t.sisa; }
+    const akhir = uangLebih - jumlah, wajib = rumah.bulan[m]?.wajib ?? rumah.wajib;
+    const pilihan = [...(tutup.length ? ['tunggakan', ...(akhir > 0 ? ['tunggakan-titipan'] : [])] : []), 'sumbangan', 'titipan'];
+    const cara = pilihan.includes(lebih) ? lebih : akhir < 0 || akhir >= wajib ? null : tutup.length ? 'tunggakan' : 'sumbangan';
+    const lunasi = cara?.startsWith('tunggakan'), sisaLebih = Math.max(0, lunasi ? akhir : uangLebih), titip = cara?.endsWith('titipan');
+    return { ...dasar, ...(lunasi ? { periode: [...tutup, ini].sort(), sisa: sisa + jumlah, kurang: Math.max(0, -akhir) } : {}),
+        lebih: cara && sisaLebih ? (titip ? 'titipan' : 'sumbangan') : null, sumbangan: cara && !titip ? sisaLebih : 0, titipan: titip ? sisaLebih : 0,
+        perlu: !cara, uangLebih, pilihan, cara };
 }
 
 const rapat = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -82,10 +82,12 @@ export function tempelan(teks) {
     if (baris.length < 2 && baris[0].length < 2) return null;
     const uang = s => { const t = s.replace(/^rp\s*/i, '').replace(/,-$|,00$|\.00$/, ''); return /^\d{1,3}([.,]\d{3})+$|^\d+$/.test(t) ? angka(t) : null; };
     return baris.map(sel => {
-        let k = sel.length - 1;
-        while (k >= 0 && !(uang(sel[k]) >= 1000)) k--;
-        const kode = sel.slice(0, k < 0 ? sel.length : k).filter(s => s && s !== '/').join(' ');
-        return { kode, nominal: k < 0 ? 0 : uang(sel[k]) };
+        const uangnya = sel.map((t, i) => [uang(t), i]).filter(([n]) => n >= 1000);
+        const kode = sel.slice(0, uangnya[0]?.[1] ?? sel.length).filter(t => t && t !== '/').join(' ');
+        // Paling banyak dua angka: iuran lalu sumbangan. Selain itu tidak ditebak.
+        if (!uangnya.length || uangnya.length > 2) return { kode, nominal: 0, ...(sel.some(Boolean) ? { gagal: true } : {}) };
+        const [iuran, sumbangan = 0] = uangnya.map(([n]) => n);
+        return { kode, nominal: iuran + sumbangan, ...(sumbangan ? { lebih: 'sumbangan' } : {}) };
     });
 }
 export function cariKode(rumah, kode) {

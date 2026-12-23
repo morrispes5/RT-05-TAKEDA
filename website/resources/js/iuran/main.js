@@ -6,13 +6,13 @@ import { BLN, PENUH, angka, bulanDepan, cari, cariKode, ditagih, namaPeriode, pe
 const akar = document.querySelector('[data-iuran]');
 const demo = akar.dataset.mode === 'demo';
 const isi = akar.querySelector('[data-isi]');
-const layarKecil = matchMedia('(max-width: 760px)');
+const layarKecil = matchMedia('(max-width: 768px)'), kursor = matchMedia('(pointer: fine) and (min-width: 1025px)');
 const NAMA_CARA = { tunai: 'Tunai', transfer: 'Transfer' };
 const KATA = { lunas: 'lunas', kurang: 'kurang bayar', belum: 'belum bayar', nanti: 'belum ditagih', kosong: 'tidak ditagih' };
 const TETAP = 85000;
 
 let api, buku, per = new Map(), bukti = new Map();
-let draf = new Map(); // "2026-12" → Map(rumah_id → {n, lebih, cara})
+let draf = new Map(); // "2026-12" → Map(rumah_id → {n, lebih, cara, s})
 let akhirSimpan = null, kirimUlang = null, sibuk = false, jam = 0;
 const S = { hal: 'catat', m: 0, blok: null, cari: '', cara: 'tunai', tgl: '', tunai: 0, bank: 0, catatan: '', berkas: null, nama: new Map() };
 
@@ -30,24 +30,35 @@ const bulanTerakhir = () => buku.bulan_berjalan.startsWith(buku.tahun + '-') ? +
 const LACI_DRAF = 'rt05-iuran-draf';
 function simpanDraf() {
     if (demo) return;
-    try { sessionStorage.setItem(LACI_DRAF, JSON.stringify([...draf].filter(([, d]) => d.size).map(([p, d]) => [p, [...d]]))); } catch { /* penyimpanan penuh atau dimatikan */ }
+    try { sessionStorage.setItem(LACI_DRAF, JSON.stringify({ cara: S.cara, tgl: S.tgl, draf: [...draf].filter(([, d]) => d.size).map(([p, d]) => [p, [...d]]) })); } catch { /* penyimpanan penuh atau dimatikan */ }
 }
 function pulihkanDraf() {
     if (demo) return;
-    try { draf = new Map(JSON.parse(sessionStorage.getItem(LACI_DRAF) || '[]').map(([p, d]) => [p, new Map(d)])); } catch { draf = new Map(); }
+    try {
+        const x = JSON.parse(sessionStorage.getItem(LACI_DRAF)); if (!x?.draf?.length) return;
+        draf = new Map(x.draf.map(([p, d]) => [p, new Map(d)])); if (x.cara in NAMA_CARA) S.cara = x.cara; S.tgl = x.tgl || '';
+    } catch { draf = new Map(); }
 }
-/** Draf untuk bulan yang ternyata sudah lunas dibuang supaya tidak tersimpan dua kali. */
-function rapikanDraf() {
-    let hilang = 0;
-    for (const [p, d] of draf) if (p.startsWith(buku.tahun + '-')) for (const id of d.keys()) if (!per.has(id) || !terbuka(per.get(id), p.slice(5) - 1)) { d.delete(id); hilang++; }
-    if (hilang) simpanDraf();
-    return hilang;
+/** Keadaan tagihan rumah saat draf ditulis. Bila berubah, uangnya mungkin sudah tercatat (koneksi putus, HP pengurus lain). */
+const tanda = h => h.tunggakan.map(t => t.periode + ':' + t.sisa).join();
+const taruh = (h, x, p = kini()) => pilih(p).set(h.id, { ...x, s: tanda(h) });
+/** Draf yang tagihannya berubah dibuang supaya uang tidak tercatat dua kali. `milik`: rumah yang barusan kita ubah sendiri. */
+function rapikanDraf(milik = []) {
+    const hilang = new Set();
+    for (const [p, d] of draf) if (p.startsWith(buku.tahun + '-')) for (const [id, x] of d) {
+        const h = per.get(id);
+        if (h && terbuka(h, p.slice(5) - 1) && (milik.includes(id) || x.s === tanda(h))) x.s = tanda(h);
+        else { d.delete(id); hilang.add(h?.kode ?? '?'); }
+    }
+    simpanDraf();
+    return [...hilang];
 }
-async function muat(tahun = buku?.tahun, ekspor = false) {
+const berubah = kode => kode.length ? `${kode.slice(0, 4).join(', ')}${kode.length > 4 ? ` dan ${kode.length - 4} lagi` : ''} berubah, cek lagi` : '';
+async function muat({ tahun = buku?.tahun, ekspor = false, milik } = {}) {
     buku = await api.buku(tahun, ekspor);
     per = new Map(buku.rumah.map(h => [h.id, h])); bukti = new Map(buku.pembayaran.map(p => [p.id, p]));
     if (!blokBlok().includes(S.blok)) S.blok = blokBlok()[0];
-    return rapikanDraf();
+    return rapikanDraf(milik);
 }
 
 // ---------- Kabar dan dialog ----------
@@ -68,8 +79,9 @@ async function jalankan(kerja) {
     sibuk = true; akar.setAttribute('aria-busy', 'true');
     try { await kerja(); return true; } catch (e) {
         if (e.status === 401) { location.href = '/pengurus/masuk?kembali=' + encodeURIComponent('/pengurus/iuran' + location.hash); return false; }
-        if (e.status === 409) { try { await muat(); gambar(); } catch { /* pesan asal lebih penting */ } }
-        gagal(e.message || 'Belum berhasil. Coba lagi.');
+        let hilang = [];
+        if (e.status) { try { hilang = await muat(); gambar(); } catch { /* pesan asal lebih penting */ } }
+        gagal(berubah(hilang) || e.message || 'Belum berhasil. Coba lagi.');
         return false;
     } finally { sibuk = false; akar.removeAttribute('aria-busy'); saku(); }
 }
@@ -92,17 +104,13 @@ function tanya(judul, teks, ya, { alasan } = {}) {
 function kataHasil(h) {
     const d = pilih().get(h.id), b = h.bulan[S.m];
     if (d) {
-        const r = rencanaku(h), kata = [];
-        if (!d.n) return [];
-        if (r.periode.length > 1) kata.push(rentang(r.periode, buku.tahun));
-        if (r.kurang) kata.push('Kurang ' + rb(r.kurang));
-        if (r.sumbangan && r.periode.length > 1) kata.push('Sumbangan ' + rb(r.sumbangan));
-        if (!r.pilihan.length) return [el(r.kurang ? 'span.h-kurang' : 'span.h-lunas', {}, kata.join(', ') || 'Lunas')];
+        const r = rencanaku(h);
+        if (!r.pilihan.length) return [el(r.kurang ? 'span.h-kurang' : 'span.h-lunas', {}, r.kurang ? 'Kurang ' + rb(r.kurang) : 'Lunas')];
         // Uang lebih: satu pilihan kecil, isinya sekaligus menjadi hasil.
-        const lebih = d.n - b.sisa, teks = { tunggakan: rentang([...r.tutup, kini()], buku.tahun) + (r.cara === 'tunggakan' && r.kurang ? ', kurang ' + rb(r.kurang) : r.cara === 'tunggakan' && r.sumbangan ? ', sumbangan ' + rb(r.sumbangan) : ''), sumbangan: 'Sumbangan ' + rb(lebih), titipan: 'Titipan ' + rb(lebih) };
+        const teks = cara => { const x = rencana(h, buku.tahun, S.m, d.n, cara), a = [x.periode.length > 1 && rentang(x.periode, buku.tahun), x.kurang && 'kurang ' + rb(x.kurang), x.sumbangan && 'sumbangan ' + rb(x.sumbangan), x.titipan && 'titipan ' + rb(x.titipan)].filter(Boolean).join(', '); return a[0].toUpperCase() + a.slice(1); };
         return [el('select.lebih', { kelas: r.perlu ? 'perlu' : '', 'data-f': 'l' + h.id, 'aria-label': `Uang lebih ${h.kode}`, onchange: e => { d.lebih = e.target.value; simpanDraf(); barisUbah(h); } },
-            r.perlu && el('option', { value: '', disabled: true, selected: true }, `Lebih ${rb(lebih)}?`),
-            r.pilihan.map(p => el('option', { value: p, selected: p === r.cara }, teks[p])))];
+            r.perlu && el('option', { value: '', disabled: true, selected: true }, `Lebih ${rb(r.uangLebih)}?`),
+            r.pilihan.map(p => el('option', { value: p, selected: p === r.cara }, teks(p))))];
     }
     const s = status(h, S.m);
     if (s === 'kurang') return [el('span.h-kurang', {}, 'Kurang ' + rb(b.sisa))];
@@ -197,19 +205,20 @@ function barisUbah(h) {
     semua(); saku();
 }
 function atur(h, n, lain = {}) {
-    if (!n) pilih().delete(h.id); else pilih().set(h.id, { ...pilih().get(h.id), ...lain, n });
+    // Pilihan uang lebih berlaku untuk nominal yang dilihat saat memilih; nominal baru dihitung ulang.
+    if (!n) pilih().delete(h.id); else taruh(h, { cara: pilih().get(h.id)?.cara, ...lain, n });
     simpanDraf(); barisUbah(h);
 }
 function centang(h, ya) { atur(h, ya ? h.bulan[S.m].sisa : 0); }
 function pilihSemua(ya) {
-    for (const h of terlihat().filter(x => terbuka(x, S.m))) ya ? pilih().has(h.id) || pilih().set(h.id, { n: h.bulan[S.m].sisa }) : pilih().delete(h.id);
+    for (const h of terlihat().filter(x => terbuka(x, S.m))) ya ? pilih().has(h.id) || taruh(h, { n: h.bulan[S.m].sisa }) : pilih().delete(h.id);
     simpanDraf(); gambarJalan(); gambarBaris(); saku();
 }
 const rumahBaris = e => per.get(e.target.closest('tr')?.dataset.id);
 function ketikUang(e) {
     if (!e.target.classList.contains('uang')) return;
     rapikanUang(e.target, v => angka(v) ? rb(angka(v)) : '');
-    atur(rumahBaris(e), angka(e.target.value));
+    if (angka(e.target.value) !== (pilih().get(rumahBaris(e).id)?.n ?? 0)) atur(rumahBaris(e), angka(e.target.value));
 }
 function fokusRumah(h) {
     const u = isi.querySelector(`[data-f="u${h.id}"]`) ?? isi.querySelector(`[data-f="p${h.id}"]`);
@@ -230,7 +239,7 @@ function tombolBaris(e) {
     if (!e.target.classList.contains('uang') || e.isComposing) return;
     const h = rumahBaris(e), aksi = {
         Enter: () => { if (!pilih().has(h.id)) centang(h, true); pindah(h, 1); }, ArrowDown: () => pindah(h, 1), ArrowUp: () => pindah(h, -1),
-        ' ': () => { centang(h, !pilih().has(h.id)); }, t: () => { S.cara = S.cara === 'tunai' ? 'transfer' : 'tunai'; saku(); },
+        ' ': () => { centang(h, !pilih().has(h.id)); }, t: () => pakaiCara(S.cara === 'tunai' ? 'transfer' : 'tunai'),
     }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
     if (!aksi || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault(); aksi();
@@ -239,28 +248,30 @@ function tempelUang(e) {
     if (!e.target.classList.contains('uang')) return;
     const a = tempelan(e.clipboardData.getData('text')); if (!a) return;
     e.preventDefault();
-    const buka = terlihat(), mulai = buka.indexOf(rumahBaris(e)); let cocok = 0, luput = 0;
-    a.forEach(({ kode, nominal }, i) => {
-        if (!nominal) return;
+    const buka = terlihat(), mulai = buka.indexOf(rumahBaris(e)), luput = []; let cocok = 0;
+    a.forEach(({ kode, nominal, lebih, gagal: aneh }, i) => {
+        if (!nominal && !aneh) return;
         const h = kode ? cariKode(aktif(), kode) : buka[mulai + i];
-        if (h && terbuka(h, S.m)) { pilih().set(h.id, { n: nominal }); cocok++; } else luput++;
+        if (nominal && h && terbuka(h, S.m)) { taruh(h, { n: nominal, lebih }); cocok++; } else luput.push(h?.kode ?? (kode || 'baris ' + (i + 1)));
     });
-    simpanDraf(); gambar(); kabar(`${cocok} terisi` + (luput ? `, ${luput} terlewat` : ''));
+    simpanDraf(); gambar(); kabar(`${cocok} terisi` + (luput.length ? `, terlewat ${luput.slice(0, 5).join(', ')}${luput.length > 5 ? ` dan ${luput.length - 5} lagi` : ''}` : ''));
 }
 
 // ---------- Bilah simpan ----------
 const sakuE = akar.querySelector('[data-saku]');
+function pakaiCara(k) { S.cara = k; for (const x of pilih().values()) delete x.cara; simpanDraf(); saku(); }
 function saku() {
     const d = buku && S.hal === 'catat' ? [...pilih()].map(([id, x]) => [per.get(id), x]) : [];
     sakuE.hidden = !d.length;
     akar.classList.toggle('ada-saku', !!d.length);
     if (!d.length) return ganti(sakuE);
     if (akhirSimpan) { akhirSimpan = null; kabar(); }
-    const kunciTahun = buku.tutup_buku ? `${buku.tahun + 1}-01-01` : undefined;
+    const kunciTahun = buku.tutup_buku ? `${buku.tahun + 1}-01-01` : undefined, total = d.reduce((a, [, x]) => a + x.n, 0);
+    const banyak = k => d.filter(([, x]) => (x.cara ?? S.cara) === k).length;
     ganti(sakuE,
-        el('button.jumlah', { type: 'button', 'data-f': 's-daftar', 'aria-haspopup': 'dialog', onclick: bukaDaftar }, el('span', {}, d.length + ' rumah'), el('b', {}, rp(d.reduce((a, [, x]) => a + x.n, 0)))),
-        el('div.dua', { role: 'group', 'aria-label': 'Cara bayar' }, Object.entries(NAMA_CARA).map(([k, t]) => el('button', { type: 'button', 'data-f': 's-' + k, 'aria-pressed': String(S.cara === k), onclick: () => { S.cara = k; saku(); } }, t))),
-        el('input', { type: 'date', value: S.tgl, max: buku.hari_ini, min: kunciTahun, 'data-f': 's-tgl', 'aria-label': 'Tanggal bayar', onchange: e => { S.tgl = e.target.value; } }),
+        el('button.jumlah', { type: 'button', 'data-f': 's-daftar', 'aria-haspopup': 'dialog', onclick: bukaDaftar }, el('span', {}, d.length + ' rumah'), el('b', { kelas: total > 99999999 ? 'panjang' : '' }, rp(total))),
+        el('div.dua', { role: 'group', 'aria-label': 'Cara bayar' }, Object.entries(NAMA_CARA).map(([k, t]) => el('button', { type: 'button', 'data-f': 's-' + k, 'aria-pressed': String(banyak(k) === d.length), onclick: () => pakaiCara(k) }, banyak(k) % d.length ? `${t} ${banyak(k)}` : t))),
+        el('input', { type: 'date', value: S.tgl, max: buku.hari_ini, min: kunciTahun, 'data-f': 's-tgl', 'aria-label': 'Tanggal bayar', onchange: e => { S.tgl = e.target.value; simpanDraf(); } }),
         el('button.tombol.putih', { type: 'button', 'data-f': 's-simpan', disabled: sibuk, 'aria-keyshortcuts': 'Control+Enter', onclick: simpan }, sibuk ? 'Menyimpan' : 'Simpan'));
 }
 function bukaDaftar() {
@@ -280,7 +291,7 @@ async function simpan() {
     if (masalah) { keRumah(masalah.h); isi.querySelector(`[data-f="l${masalah.h.id}"]`)?.focus(); return; }
     if (!S.tgl || S.tgl > buku.hari_ini) return sakuE.querySelector('[type=date]').focus();
     const grup = Object.keys(NAMA_CARA).map(cara => [cara, d.filter(({ x }) => (x.cara ?? S.cara) === cara)]).filter(([, a]) => a.length);
-    const id = [];
+    const id = [], rumah = d.map(({ h }) => h.id); let hilang = [];
     const beres = await jalankan(async () => {
         saku();
         for (const [metode, a] of grup) {
@@ -291,15 +302,20 @@ async function simpan() {
             id.push(...(await api.catat(badan, kirimUlang.kunci)).pembayaran.map(q => q.id));
             kirimUlang = null; a.forEach(({ h }) => draf.get(p).delete(h.id)); simpanDraf();
         }
-        await muat();
+        hilang = await muat({ milik: rumah });
     });
+    // Draf dari berkas bisa tersebar di beberapa bulan: lanjut ke bulan berikutnya, jangan sampai terlupa.
+    const lanjut = beres && !pilih().size && [...draf].filter(([q, x]) => x.size && q.startsWith(tahun + '-')).sort()[0];
+    if (lanjut) { S.m = lanjut[0].slice(5) - 1; S.blok = per.get([...lanjut[1].keys()][0]).blok ?? ''; S.cari = ''; }
     gambar();
     if (!beres) return;
-    akhirSimpan = id; kabar(`${d.length} rumah tersimpan`, ['Urungkan', urungkan]);
+    akhirSimpan = { id, rumah };
+    kabar([`${d.length} rumah tersimpan`, lanjut && `Lanjut ${PENUH[S.m]}`, berubah(hilang)].filter(Boolean).join('. '), ['Urungkan', urungkan]);
+    if (kursor.matches) { const a = terlihat(), i = a.findIndex(h => h.id === rumah.at(-1)); const h = a.slice(i + 1).find(x => terbuka(x, S.m)) ?? a.find(x => terbuka(x, S.m)); if (h) isi.querySelector(`[data-f="u${h.id}"]`)?.focus({ preventScroll: true }); }
 }
 async function urungkan() {
-    const id = akhirSimpan; if (!id) return;
-    if (await jalankan(async () => { await api.batalkan(id, 'Diurungkan setelah simpan'); akhirSimpan = null; await muat(); })) { gambar(); kabar('Dibatalkan'); }
+    const x = akhirSimpan; if (!x) return;
+    if (await jalankan(async () => { await api.batalkan(x.id, 'Diurungkan setelah simpan'); akhirSimpan = null; await muat({ milik: x.rumah }); })) { gambar(); kabar('Dibatalkan'); }
 }
 
 // ---------- Laci satu rumah ----------
@@ -310,7 +326,8 @@ function bukaLaci(h0) {
     const d = dialog('laci', isiE);
     const ulang = async (kerja, teks) => {
         d.close();
-        if (await jalankan(async () => { await kerja(); await muat(); })) { gambar(); kabar(teks); }
+        if (await jalankan(async () => { await kerja(); await muat({ milik: [h.id] }); })) { gambar(); kabar(teks); }
+        isi.querySelector(`[data-f="p${h.id}"]`)?.focus({ preventScroll: true });
     };
     const lukis = () => {
         const umum = buku.tarif_umum_berikutnya?.nominal ?? buku.tarif_umum, nanti = h.berikutnya ? h.berikutnya.nominal ?? umum : h.khusus ? h.wajib : umum;
@@ -318,7 +335,7 @@ function bukaLaci(h0) {
         const pilihan = [[umum, rb(umum)], ...(umum === TETAP ? [] : [[TETAP, rb(TETAP)]]), ['lain', 'Nominal lain'], [0, 'Rumah kosong']];
         const kotak = el('input.uang', { type: 'text', inputmode: 'numeric', 'data-f': 'lain', placeholder: 'Nominal', 'aria-label': 'Nominal lain', autocomplete: 'off', value: v.n ? rb(v.n) : '', oninput: e => { rapikanUang(e.target, t => angka(t) ? rb(angka(t)) : ''); v.n = angka(e.target.value); tombol.disabled = belum(); } });
         const belum = () => v.n === kiniV || (v.lain && v.n < 1000);
-        const segera = v.n === 0 || !h.tagihan_aktif;
+        const segera = (!v.n && !v.lain) || !h.tagihan_aktif;
         const tombol = el('button.tombol', { type: 'button', 'data-f': 'atur', disabled: belum(), onclick: () => ulang(async () => {
             if ((v.n > 0) !== h.tagihan_aktif) await api.ditagih(h, v.n > 0);
             if (v.n > 0 && v.n !== nanti) await api.tarif(h, depan, v.n === umum ? null : v.n);
@@ -357,12 +374,13 @@ const unduhFile = (data, namaFile) => {
     const a = el('a', { href: url, download: namaFile }); akar.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
 async function unduhBaru() {
-    if (await jalankan(async () => { await muat(buku.tahun, true); unduhFile(await buatBerkas(buku, { nama: S.nama }), `Rekapitulasi iuran RT 05 ${buku.tahun}.xlsx`); })) kabar('Excel terunduh');
+    if (await jalankan(async () => { await muat({ ekspor: true }); unduhFile(await buatBerkas(buku, { nama: S.nama }), `Rekapitulasi iuran RT 05 ${buku.tahun}.xlsx`); })) kabar('Excel terunduh');
 }
 async function pilihBerkas(e) {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    S.berkas = null; kabar();
     await jalankan(async () => {
-        await muat(buku.tahun, true);
+        await muat({ ekspor: true });
         const bytes = new Uint8Array(await f.arrayBuffer()), baca = await bacaBerkas(bytes, buku.tahun);
         S.nama = baca.nama; S.berkas = { ...await isiBerkas(bytes, buku), nama: f.name.replace(/\.xlsx$/i, ''), lembar: baca.lembar };
     });
@@ -371,7 +389,9 @@ async function pilihBerkas(e) {
 /** Uang yang ada di berkas bendahara tetapi belum tercatat → dijadikan draf, lalu tetap diperiksa dan disimpan manual. */
 function drafDariBerkas() {
     const a = S.berkas.belum;
-    for (const x of a) pilih(periode(buku.tahun, x.bulan - 1)).set(x.rumah_id, { n: x.iuran + x.sumbangan, cara: x.transfer ? 'transfer' : 'tunai', ...(x.sumbangan ? { lebih: 'sumbangan' } : {}) });
+    for (const x of a) taruh(per.get(x.rumah_id), { n: x.iuran + x.sumbangan, cara: x.transfer ? 'transfer' : 'tunai', ...(x.sumbangan ? { lebih: 'sumbangan' } : {}) }, periode(buku.tahun, x.bulan - 1));
+    const per_bulan = BLN.map((b, m) => [b, a.filter(x => x.bulan === m + 1).length]).filter(([, n]) => n);
+    S.pesan = per_bulan.length > 1 ? 'Terisi ' + per_bulan.map(([b, n]) => `${b} ${n}`).join(', ') : '';
     simpanDraf(); S.m = Math.min(...a.map(x => x.bulan)) - 1; S.berkas = null; S.cari = '';
     const pertama = per.get([...pilih().keys()][0]); if (pertama) S.blok = pertama.blok ?? '';
     location.hash = 'catat';
@@ -381,7 +401,7 @@ function hasilBerkas() {
     const kel = [['Beda', b.beda.map(x => [x.sel, `${x.kode} ${BLN[x.bulan - 1]}: ${typeof x.berkas === 'number' ? rb(x.berkas) : x.berkas}, di aplikasi ${rb(x.aplikasi)}`])], ['Rumah tidak ada di berkas', [...b.tidakAda, ...(b.ganda ?? []).map(k => k + ' (dobel)')].map(k => ['', k])],
         ['Dibayar di muka', (b.dimuka ?? []).map(x => [x.sel, `${x.kode} ${BLN[x.bulan - 1]}: ${rb(x.iuran)}`])]].filter(([, a]) => a.length);
     return el('div.muat', {}, el('div.berkas', {},
-        el('div', {}, el('h2', {}, b.terisi ? `${b.terisi} kotak terisi` : 'Sudah sama'), el('p', {}, `${b.nama}, lembar ${b.lembar}`)),
+        el('div', {}, el('h2', {}, b.terisi ? `${b.terisi} kotak terisi` : kel.length || b.belum?.length ? 'Tidak ada yang terisi' : 'Sudah sama'), el('p', {}, `${b.nama}, lembar ${b.lembar}`)),
         b.belum?.length > 0 && el('button.tombol.muda', { type: 'button', onclick: drafDariBerkas }, `Catat ${b.belum.length} yang belum`),
         b.terisi > 0 && el('button.tombol', { type: 'button', onclick: () => { unduhFile(b.data, `${b.nama} - terisi.xlsx`); kabar('Excel terunduh'); } }, ikon('unduh'), 'Unduh'),
         kel.map(([t, a]) => el('details', {}, el('summary', {}, `${t} (${a.length})`), el('ul', {}, a.map(([sel, x]) => el('li', {}, sel && el('b', {}, sel), x)))))));
@@ -426,7 +446,7 @@ function halTutup() {
             el('div.kanan', {}, tombol, !buku.bisa_ditutup && el('small', {}, `Mulai 1 Januari ${lanjut}`)));
     };
     ganti(isi,
-        el('div.pita', {}, el('div.muat', {}, el('div.kepala', {}, el('h1', {}, t ? `Buku ${buku.tahun} ditutup` : `Tutup buku ${buku.tahun}`)))),
+        el('div.pita', {}, el('div.muat', {}, el('div.kepala', {}, el('h1', { tabindex: -1 }, t ? `Buku ${buku.tahun} ditutup` : `Tutup buku ${buku.tahun}`)))),
         el('div.muat.tutup', {},
             sisa.length > 0 && !t && el('div.sisa', {}, sisa.map(([m, n]) => el('button', { type: 'button', onclick: () => { S.m = m; S.cari = ''; location.hash = 'catat'; } }, el('span', {}, el('b', {}, PENUH[m]), `${n} belum lunas`), ikon('kanan')))),
             el('div.neraca', {},
@@ -449,24 +469,27 @@ async function isiSaldoAwal() {
 async function tutupBuku() {
     if (!await tanya(`Tutup buku ${buku.tahun}?`, `Catatan ${buku.tahun} akan terkunci.`, 'Tutup buku')) return;
     const beda = S.tunai + S.bank !== buku.kas.saldo_akhir;
-    if (await jalankan(async () => { await api.tutup({ tahun: buku.tahun, saldo_buku: buku.kas.saldo_akhir, uang_tunai: S.tunai, uang_rekening: S.bank, ...(beda ? { catatan: S.catatan.trim() } : {}) }); await muat(); })) { gambar(); kabar(`Buku ${buku.tahun} ditutup`); }
+    if (await jalankan(async () => { await api.tutup({ tahun: buku.tahun, saldo_buku: buku.kas.saldo_akhir, uang_tunai: S.tunai, uang_rekening: S.bank, ...(beda ? { catatan: S.catatan.trim() } : {}) }); await muat(); })) { gambar(); scrollTo(0, 0); isi.querySelector('h1').focus(); }
 }
 
 // ---------- Halaman ----------
 const HAL = { catat: halCatat, excel: halExcel, tutup: halTutup };
 function gambar() {
+    const f = isi.contains(document.activeElement) ? document.activeElement.dataset.f : null;
     akar.querySelectorAll('[data-hal]').forEach(a => a.dataset.hal === S.hal ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     HAL[S.hal](); saku();
+    if (f && !isi.contains(document.activeElement)) isi.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
 }
 function rute() {
     const h = location.hash.slice(1); S.hal = h in HAL ? h : 'catat';
     if (!buku) return;
     if (!akhirSimpan) kabar(); gambar(); scrollTo(0, 0);
+    if (S.pesan) { kabar(S.pesan); S.pesan = ''; }
 }
 function gambarTahun() {
     const tempat = akar.querySelector('[data-tahun]'), akhir = +buku.hari_ini.slice(0, 4);
     if (akhir <= buku.tahun_awal) return;
-    ganti(tempat, el('select', { 'aria-label': 'Tahun', onchange: e => jalankan(async () => { await muat(+e.target.value); S.m = bulanTerakhir(); S.berkas = null; S.tunai = S.bank = 0; S.catatan = ''; gambar(); }) },
+    ganti(tempat, el('select', { 'aria-label': 'Tahun', onchange: e => jalankan(async () => { await muat({ tahun: +e.target.value }); S.m = bulanTerakhir(); S.berkas = null; S.tunai = S.bank = 0; S.catatan = ''; gambar(); }) },
         Array.from({ length: akhir - buku.tahun_awal + 1 }, (_, i) => akhir - i).map(t => el('option', { value: t, selected: t === buku.tahun }, t))));
 }
 async function mulai() {
@@ -476,7 +499,7 @@ async function mulai() {
         if (saya.peran !== 'pengurus') throw Object.assign(new Error('Khusus pengurus.'), { status: 403 });
         document.querySelectorAll('[data-khusus-pengurus],[data-air-bersih-ksm]').forEach(e => e.removeAttribute('hidden'));
         if (!demo) ganti(akar.querySelector('[data-akun]'), el('span', {}, saya.nama || saya.email), el('button', { type: 'button', onclick: async () => { try { await api.keluar(); } catch { /* sesi sudah berakhir */ } sessionStorage.removeItem(LACI_DRAF); location.href = '/pengurus/masuk'; } }, 'Keluar'));
-        pulihkanDraf(); await muat(); S.m = bulanTerakhir(); S.tgl = buku.hari_ini;
+        pulihkanDraf(); S.pesan = berubah(await muat()); S.m = bulanTerakhir(); if (!S.tgl || S.tgl > buku.hari_ini) S.tgl = buku.hari_ini;
     } catch (e) {
         if (e.status === 401) { location.replace('/pengurus/masuk?kembali=' + encodeURIComponent('/pengurus/iuran' + location.hash)); return; }
         ganti(isi, el('div.pita', {}, el('div.muat', {}, el('div.kepala', {}, el('h1', {}, 'Belum bisa dibuka')))), el('div.muat.tutup', {}, el('p', { role: 'alert' }, e.status === 404 ? 'Iuran belum aktif di server.' : e.message), el('button.tombol', { type: 'button', onclick: () => location.reload() }, 'Coba lagi')));
@@ -488,7 +511,7 @@ async function mulai() {
         if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && pilih().size) { e.preventDefault(); simpan(); }
         if (e.key === '/' && !e.target.closest('input:not(.uang),select,textarea')) { e.preventDefault(); const c = isi.querySelector('.cari input'); c.focus(); c.select(); }
     });
-    if (S.hal === 'catat' && matchMedia('(pointer: fine) and (min-width: 1025px)').matches) isi.querySelector('.uang')?.focus({ preventScroll: true });
+    if (S.hal === 'catat' && kursor.matches) isi.querySelector('.uang')?.focus({ preventScroll: true });
     akar.dataset.cmsReady = '';
 }
 mulai();
