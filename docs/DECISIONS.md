@@ -1100,7 +1100,7 @@ Januari–September 2026. Bayar kurang dari nominal itu = minus; lebih = sumbang
 dengan syarat simpel dan efisien.
 
 Temuan rekap bendahara (angka agregat, 187 rumah): 135 rumah biasa membayar 75 rb, 12 rumah 85 rb, 8 rumah di bawah 75 rb,
-32 rumah tidak membayar sama sekali. Tidak ada baris 100 rb: pemilik dua rumah tercatat dua baris. Dari 8 rumah di bawah
+32 rumah tanpa catatan bayar Januari–September 2026 (13 di antaranya nihil sejak 2024). Tidak ada baris 100 rb: pemilik dua rumah tercatat dua baris. Dari 8 rumah di bawah
 75 rb, 7 tampak sebagai rumah kedua.
 
 Keputusan:
@@ -1116,5 +1116,13 @@ Keputusan:
 5. Layar baru Lainnya → **Iuran wajib** (`GET /admin/dues-obligations`). Mengubah lagi bulan yang sama menggantikan versi
    aktifnya, riwayat tetap ada. Perubahan berlaku mulai bulan depan; tagihan lama tidak berubah.
 
-Menunggu Pak RT: rumah yang rutin 85 rb wajib 85 rb atau 75 rb + sumbangan 10 rb; rumah yang tidak pernah membayar atau
-kosong tetap ditagih atau tidak. Sampai dijawab, data production tidak diubah.
+Keputusan pemilik 22 Des 2026: samakan dengan rekap bendahara, jadi 12 rumah yang rutin 85 rb wajib **85 rb** (di rekap, 85 rb
+tertulis di kolom Iuran, bukan 75 + sumbangan 10). Sudah diisi di production, berlaku mulai Januari 2027, dan tetap bisa diubah
+pengurus. Masih menunggu Pak RT: rumah kosong dan rumah tanpa catatan bayar tetap ditagih atau tidak.
+
+Arah halaman admin iuran di website (masih contoh, **belum disetujui untuk dibangun**; bila dibangun perlu ADR baru karena login
+web sekarang terbatas pada Artikel dan Dokumentasi): khusus bendahara, warna biru yang berbeda dari website publik, sedikit
+kata, lega; tutup buku per tahun; ekspor berupa **Excel** yang memakai susunan rekap bendahara, bukan CSV polos, karena CSV
+tidak menyimpan warna, rumus, dan sel gabungan. Impor buku lama membatasi iuran sebesar tarif, sehingga Januari–September
+12 rumah 85 rb tercatat 75 rb di aplikasi; ekspor wajib memakai berkas bendahara sebagai cetakan dan hanya mengisi bulan yang
+dicatat di aplikasi, atau kelebihan lama diimpor lebih dulu.

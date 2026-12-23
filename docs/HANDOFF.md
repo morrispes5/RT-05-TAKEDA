@@ -65,8 +65,12 @@ Bug pendaftaran ke rumah hasil impor diperbaiki (ADR53 butir 4). Pratinjau stagi
 **Sudah rilis 22 Des:** PR #135 di `main` `c209a21`, server production 12.19 WIB (3 berkas, tanpa migrasi), APK **1034** tayang
 12.28 WIB. Bukti dan rollback di PROGRESS paling atas. Cache rute API di hosting sudah disingkirkan: deploy berikutnya yang
 mengubah rute harus mengeceknya lagi (SHARED_HOSTING). Belum dicoba dengan akun pengurus di HP nyata. Nominal khusus Januari 2027 harus diisi sebelum tagihan dibuat 1 Januari 00.10 WIB; sesudahnya
-baru berlaku Februari atau lewat *Koreksi tagihan*. Menunggu Pak RT: 12 rumah yang rutin 85 rb, dan 32 rumah yang tidak
-pernah membayar (8 di antaranya kosong). Serah terima direncanakan 10 Januari 2027.
+baru berlaku Februari atau lewat *Koreksi tagihan*. **12 rumah rutin 85 rb sudah diisi 22 Des** (berlaku Januari 2027; bukti di
+PROGRESS). Menunggu Pak RT: 32 rumah tanpa catatan bayar Januari–September 2026 (8 di antaranya kosong). Menunggu pemilik:
+halaman admin iuran di website dibangun atau tidak (contoh saja, lihat ADR63). Serah terima direncanakan 10 Januari 2027.
+
+**Backup harian terbukti (23 Des):** run terjadwal sukses dan pemulihannya lulus dengan isi identik (PROGRESS, bagian backup).
+Sisa: pemilik menyalin kunci `age` ke Drive pribadi; salinan backup di luar GitHub; foto dan `.env` hosting belum dibackup.
 
 ## Sentuhan kecil mobile (Senin 16 Nov 2026)
 
@@ -185,7 +189,7 @@ latihan restore jalur Neon lulus (PROGRESS 10 Nov + `evidence/m16/KAPASITAS_400_
    UAPI `Fileman/save_file_content` dengan body **urlencoded** (multipart mengubah LF→CRLF), cek sha256 setelah simpan.
    Fase 3 ADR60 = **PR #127** (CI dulu, lalu merge + deploy atas izin; website config berubah → hapus/bangun ulang
    cache config web; `.htaccess` public_html ikut diganti). Pantau: compute Neon bangun tiap 10–15 menit karena `shared-tick`.
-2. Backup offsite ADR38: izinkan `pg_dump` di PC **atau** workflow GitHub Actions dengan secret (repo publik → tanpa artefak).
+2. ~~Backup offsite ADR38~~: berjalan lewat `backup-harian.yml` (artefak terenkripsi `age`), pemulihan lulus 23 Des 2026.
 3. Tiket Biznet anti-bot (`/api/` dikecualikan) — IP rumah pemilik masih 403 pada 10 Nov sore.
 4. Kuota Neon Free untuk 400 warga (pantau mingguan; paket berbayar atau cadangan ADR39).
 5. M16.10: `RT05_SEARCH_INDEXING=true` + GSC (TXT DNS cPanel) + sitemap; pantau 14 hari (soft launch 8 Nov → 22 Nov);
