@@ -3514,6 +3514,139 @@ paths:
               schema: {$ref: "#/components/schemas/DuesObligationsEnvelope"}
         default:
           $ref: "#/components/responses/Error"
+  /api/v1/admin/dues-book:
+    get:
+      operationId: duesBook
+      tags: [Finance]
+      summary: Buku iuran satu tahun (semua rumah, 12 bulan)
+      description: ADR64, tab Iuran web. Khusus pengurus aktif, flag keuangan v2 (nonaktif 404). `ekspor=1` mencatat audit ekspor.xlsx; berkas Excel dibuat di browser.
+      x-status: implemented
+      x-milestone: M18
+      parameters:
+        - {name: tahun, in: query, required: false, schema: {type: integer, minimum: 2020, maximum: 2100}}
+        - {name: ekspor, in: query, required: false, schema: {type: boolean}}
+      responses:
+        "200":
+          description: Buku iuran dan ringkasan kas tahun itu.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DuesBookEnvelope"}
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/dues-payments/batch:
+    post:
+      operationId: duesPaymentsBatch
+      tags: [Finance]
+      summary: Catat penerimaan banyak rumah sekaligus
+      description: >-
+        ADR64. Semua berhasil atau semua batal. `sisa` = sisa yang dilihat pengurus; berbeda menghasilkan 409 FINANCE_PREVIEW_STALE.
+        Kurang menjadi tunggakan; lebih menjadi sumbangan, kecuali rumah masih menunggak bulan lain (422 EXCESS_CHOICE_REQUIRED tanpa `lebih`).
+      x-status: implemented
+      x-milestone: M18
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DuesBatchInput"}
+      responses:
+        "201":
+          description: Bukti yang dibuat, urut sesuai permintaan.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DuesBatchEnvelope"}
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/dues-payments/batch-reverse:
+    post:
+      operationId: duesPaymentsBatchReverse
+      tags: [Finance]
+      summary: Batalkan beberapa penerimaan sekaligus (Urungkan)
+      description: ADR64. Pembalikan kas penuh per bukti, sama dengan /dues-payments/{id}/reverse. Satu gagal, semua batal.
+      x-status: implemented
+      x-milestone: M18
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [versi_keuangan, pembayaran_id, alasan]
+              properties:
+                versi_keuangan: {type: integer, const: 2}
+                pembayaran_id: {type: array, minItems: 1, maxItems: 250, items: {type: string, format: uuid}}
+                alasan: {type: string, minLength: 5, maxLength: 300}
+      responses:
+        "200":
+          $ref: "#/components/responses/Data"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/year-closings:
+    post:
+      operationId: yearClosingStore
+      tags: [Finance]
+      summary: Tutup buku satu tahun
+      description: >-
+        ADR64. Hanya tahun yang sudah lewat. Selama tertutup, kas/pembayaran/pembatalan bertanggal tahun itu atau sebelumnya
+        ditolak 409 BOOK_YEAR_CLOSED dari semua endpoint. Selisih uang nyata wajib bercatatan.
+      x-status: implemented
+      x-milestone: M18
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [versi_keuangan, tahun, saldo_buku, uang_tunai, uang_rekening]
+              properties:
+                versi_keuangan: {type: integer, const: 2}
+                tahun: {type: integer, minimum: 2020, maximum: 2100}
+                saldo_buku: {type: integer, description: Saldo yang dilihat pengurus; basi menghasilkan 409.}
+                uang_tunai: {type: integer, minimum: 0}
+                uang_rekening: {type: integer, minimum: 0}
+                catatan: {type: [string, 'null'], minLength: 5, maxLength: 300}
+      responses:
+        "201":
+          description: Catatan tutup buku.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/YearClosingEnvelope"}
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/admin/year-closings/{id}/reopen:
+    post:
+      operationId: yearClosingReopen
+      tags: [Finance]
+      summary: Buka lagi buku yang sudah ditutup
+      description: ADR64. Membatalkan catatan tutup buku dengan alasan; riwayat tetap tersimpan.
+      x-status: implemented
+      x-milestone: M18
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [versi_keuangan, alasan]
+              properties:
+                versi_keuangan: {type: integer, const: 2}
+                alasan: {type: string, minLength: 5, maxLength: 300}
+      responses:
+        "200":
+          $ref: "#/components/responses/Data"
+        default:
+          $ref: "#/components/responses/Error"
   /api/v1/admin/houses/{id}/dues-rates:
     get:
       operationId: houseRates
@@ -5620,6 +5753,180 @@ components:
                       mode: {type: string, enum: [umum, khusus]}
                       nominal: {type: [integer, 'null']}
                       mulai_periode: {type: string, pattern: '^\d{4}-\d{2}$'}
+        meta: {$ref: '#/components/schemas/Meta'}
+    DuesBookEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [tahun, bulan_berjalan, hari_ini, tahun_awal, tarif_umum, tarif_umum_berikutnya, rumah, pembayaran, kas, tutup_buku, bisa_ditutup]
+          properties:
+            tahun: {type: integer}
+            bulan_berjalan: {type: string, pattern: '^\d{4}-\d{2}$'}
+            hari_ini: {type: string, format: date}
+            tahun_awal: {type: integer, description: Tahun tagihan pertama.}
+            tarif_umum: {type: integer, minimum: 1000}
+            tarif_umum_berikutnya:
+              type: [object, 'null']
+              additionalProperties: false
+              required: [nominal, mulai_periode]
+              properties:
+                nominal: {type: integer}
+                mulai_periode: {type: string, pattern: '^\d{4}-\d{2}$'}
+            rumah:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, kode, blok, nomor, jalan, versi, kepala, avatar, tagihan_aktif, arsip, wajib, khusus, berikutnya, titipan, bulan, tunggakan]
+                properties:
+                  id: {type: string, format: uuid}
+                  kode: {type: string}
+                  blok: {type: [string, 'null']}
+                  nomor: {type: string}
+                  jalan: {type: string}
+                  versi: {type: integer}
+                  kepala: {type: [string, 'null'], description: Kosong bila keluarga belum terdaftar.}
+                  avatar: {type: [string, 'null']}
+                  tagihan_aktif: {type: boolean}
+                  arsip: {type: boolean}
+                  wajib: {type: integer, minimum: 1000, description: Iuran wajib bulan berjalan.}
+                  khusus: {type: boolean}
+                  berikutnya:
+                    type: [object, 'null']
+                    additionalProperties: false
+                    required: [nominal, mulai_periode]
+                    properties:
+                      nominal: {type: [integer, 'null'], description: Null berarti kembali tarif umum.}
+                      mulai_periode: {type: string, pattern: '^\d{4}-\d{2}$'}
+                  titipan: {type: integer, minimum: 0}
+                  bulan:
+                    type: array
+                    minItems: 12
+                    maxItems: 12
+                    items:
+                      type: [object, 'null']
+                      additionalProperties: false
+                      required: [wajib, terbayar, sumbangan, keringanan, sisa, buku_lama, metode, pembayaran]
+                      properties:
+                        wajib: {type: integer}
+                        terbayar: {type: integer}
+                        sumbangan: {type: integer}
+                        keringanan: {type: integer}
+                        sisa: {type: integer}
+                        buku_lama: {type: boolean, description: "Lunas dari rekap Excel lama, bukan dicatat di aplikasi."}
+                        metode: {type: [string, 'null'], enum: [tunai, transfer, null]}
+                        pembayaran: {type: array, items: {type: string, format: uuid}}
+                  tunggakan:
+                    type: array
+                    description: Semua bulan belum lunas sampai bulan berjalan, termasuk tahun lain.
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [periode, sisa]
+                      properties:
+                        periode: {type: string, pattern: '^\d{4}-\d{2}$'}
+                        sisa: {type: integer, minimum: 1}
+            pembayaran:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, rumah_id, nomor_bukti, tanggal_bayar, total_bayar, metode, nominal_sumbangan, nominal_titipan, periode]
+                properties:
+                  id: {type: string, format: uuid}
+                  rumah_id: {type: string, format: uuid}
+                  nomor_bukti: {type: string}
+                  tanggal_bayar: {type: string, format: date}
+                  total_bayar: {type: integer, minimum: 1}
+                  metode: {type: [string, 'null'], enum: [tunai, transfer, null]}
+                  nominal_sumbangan: {type: integer, minimum: 0}
+                  nominal_titipan: {type: integer, minimum: 0}
+                  periode: {type: array, items: {type: string, pattern: '^\d{4}-\d{2}$'}}
+            kas:
+              type: object
+              additionalProperties: false
+              required: [ada_modal_awal, saldo_awal, modal_awal, pemasukan, pengeluaran, koreksi, saldo_akhir]
+              properties:
+                ada_modal_awal: {type: boolean, description: Saldo awal kas sudah pernah dicatat.}
+                saldo_awal: {type: integer}
+                modal_awal: {type: integer}
+                pemasukan: {type: integer}
+                pengeluaran: {type: integer}
+                koreksi: {type: integer}
+                saldo_akhir: {type: integer}
+            tutup_buku:
+              oneOf:
+                - {$ref: '#/components/schemas/YearClosing'}
+                - {type: 'null'}
+            bisa_ditutup: {type: boolean}
+        meta: {$ref: '#/components/schemas/Meta'}
+    DuesBatchInput:
+      type: object
+      additionalProperties: false
+      required: [versi_keuangan, tanggal_bayar, metode, pembayaran]
+      properties:
+        versi_keuangan: {type: integer, const: 2}
+        tanggal_bayar: {type: string, format: date}
+        metode: {type: string, enum: [tunai, transfer]}
+        pembayaran:
+          type: array
+          minItems: 1
+          maxItems: 250
+          items:
+            type: object
+            additionalProperties: false
+            required: [rumah_id, periode, nominal, sisa]
+            properties:
+              rumah_id: {type: string, format: uuid}
+              periode: {type: array, minItems: 1, maxItems: 24, items: {type: string, pattern: '^\d{4}-\d{2}$'}}
+              nominal: {type: integer, minimum: 1, maximum: 1000000000}
+              sisa: {type: integer, minimum: 0}
+              lebih: {type: [string, 'null'], enum: [sumbangan, titipan, null]}
+    DuesBatchEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [pembayaran]
+          properties:
+            pembayaran:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, rumah_id, nomor_bukti]
+                properties:
+                  id: {type: string, format: uuid}
+                  rumah_id: {type: string, format: uuid}
+                  nomor_bukti: {type: string}
+        meta: {$ref: '#/components/schemas/Meta'}
+    YearClosing:
+      type: object
+      additionalProperties: false
+      required: [id, tahun, saldo_buku, uang_tunai, uang_rekening, selisih, catatan, ditutup_at, ditutup_oleh]
+      properties:
+        id: {type: string, format: uuid}
+        tahun: {type: integer}
+        saldo_buku: {type: integer}
+        uang_tunai: {type: integer, minimum: 0}
+        uang_rekening: {type: integer, minimum: 0}
+        selisih: {type: integer}
+        catatan: {type: [string, 'null']}
+        ditutup_at: {type: string, format: date-time}
+        ditutup_oleh: {type: string}
+    YearClosingEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data: {$ref: '#/components/schemas/YearClosing'}
         meta: {$ref: '#/components/schemas/Meta'}
     DuesRecapEnvelope:
       type: object
