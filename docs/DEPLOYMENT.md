@@ -248,7 +248,9 @@ Variabel `AGE_RECIPIENT` memuat kunci publik age pemilik. Simpan kunci privat pe
 
 Gunakan **Run workflow** pada branch `main` untuk percobaan pertama. Cek hasil run dan artifact `rt05-neon-*`
 yang berisi `rt05.dump.age` dengan retensi 14 hari. Untuk latihan pemulihan, dekripsi artifact dengan `age -d`,
-lalu gunakan `pg_restore` 17 terhadap database uji terisolasi. Sinkron otomatis ke Neon cadangan bersifat opsional
+lalu gunakan `pg_restore` 17 terhadap database uji terisolasi, jangan production. Latihan terakhir lulus 23 Desember 2026
+(9,4 detik, isi identik; bukti di [PROGRESS](PROGRESS.md)). Hapus dump terbuka dan database uji setelah selesai karena
+isinya data warga. Sinkron otomatis ke Neon cadangan bersifat opsional
 dan belum diaktifkan. Backup ini mencakup database saja. Jadwalkan media dan konfigurasi secara terpisah.
 
 Target v1: encrypted daily DB dump + media backup off-VPS, 7 harian dan 4 mingguan sebagai rancangan. Destination harus disediakan; folder lain di VPS sama bukan offsite backup.

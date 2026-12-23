@@ -69,6 +69,9 @@ baru berlaku Februari atau lewat *Koreksi tagihan*. **12 rumah rutin 85 rb sudah
 PROGRESS). Menunggu Pak RT: 32 rumah tanpa catatan bayar Januari–September 2026 (8 di antaranya kosong). Menunggu pemilik:
 halaman admin iuran di website dibangun atau tidak (contoh saja, lihat ADR63). Serah terima direncanakan 10 Januari 2027.
 
+**Backup harian terbukti (23 Des):** run terjadwal sukses dan pemulihannya lulus dengan isi identik (PROGRESS, bagian backup).
+Sisa: pemilik menyalin kunci `age` ke Drive pribadi; salinan backup di luar GitHub; foto dan `.env` hosting belum dibackup.
+
 ## Sentuhan kecil mobile (Senin 16 Nov 2026)
 
 Rincian di PROGRESS paling atas. Aturan pemilik untuk pekerjaan tampilan: **jangan desain ulang layar**; pakai komponen dan
@@ -186,7 +189,7 @@ latihan restore jalur Neon lulus (PROGRESS 10 Nov + `evidence/m16/KAPASITAS_400_
    UAPI `Fileman/save_file_content` dengan body **urlencoded** (multipart mengubah LF→CRLF), cek sha256 setelah simpan.
    Fase 3 ADR60 = **PR #127** (CI dulu, lalu merge + deploy atas izin; website config berubah → hapus/bangun ulang
    cache config web; `.htaccess` public_html ikut diganti). Pantau: compute Neon bangun tiap 10–15 menit karena `shared-tick`.
-2. Backup offsite ADR38: izinkan `pg_dump` di PC **atau** workflow GitHub Actions dengan secret (repo publik → tanpa artefak).
+2. ~~Backup offsite ADR38~~: berjalan lewat `backup-harian.yml` (artefak terenkripsi `age`), pemulihan lulus 23 Des 2026.
 3. Tiket Biznet anti-bot (`/api/` dikecualikan) — IP rumah pemilik masih 403 pada 10 Nov sore.
 4. Kuota Neon Free untuk 400 warga (pantau mingguan; paket berbayar atau cadangan ADR39).
 5. M16.10: `RT05_SEARCH_INDEXING=true` + GSC (TXT DNS cPanel) + sitemap; pantau 14 hari (soft launch 8 Nov → 22 Nov);

@@ -47,9 +47,14 @@ Rincian perubahan:
 - **22 Des 2026, diperbaiki:** backup terjadwal gagal 15–22 Des ("pg_dump gagal"; terakhir sukses 14 Des) sementara sandi role
   `rt05_backup` diganti 15–16 Des setelah insiden Biznet dan secret `DATABASE_URL` environment `neon-backup` masih dari 12 Des.
   Pemilik menjalankan penggantian sandi di Neon; secret diperbarui 12.33 WIB tanpa nilainya terlihat agent. Run manual
-  50981974530 sukses, artifact 434.494 B (14 Des: 432.945 B). Run terjadwal berikutnya dan latihan pemulihan belum
-  dibuktikan. Salinan ke Google Drive ditunda pemilik. **Mengganti sandi `rt05_backup` harus selalu diikuti memperbarui
-  secret ini.**
+  50981974530 sukses, artifact 434.494 B (14 Des: 432.945 B). Salinan ke Google Drive ditunda pemilik. **Mengganti sandi
+  `rt05_backup` harus selalu diikuti memperbarui secret ini.**
+- **23 Des 2026, uji pemulihan LULUS** (atas perintah pemilik "Boleh, uji"). Run terjadwal 51199381966 (22 Des 23.36 UTC)
+  sukses; artifact `rt05-neon-51199381966-1` (435.662 B) dibuka dengan kunci privat pemilik di PC. Arsip `pg_dump` custom 1.16
+  (server 17.12, 435 entri) dipulihkan ke database sementara di project Neon cadangan: 9,4 detik, tanpa error.
+  Isi 52 tabel (5.059 baris) sidik jarinya identik dengan production; 106 foreign key, 149 indeks, 39 trigger, 11 fungsi,
+  4 view, dan nilai sequence juga sama. Production hanya dibaca. Database uji dan berkas unduhan sudah dihapus.
+- **Belum tercakup backup ini:** foto (termasuk 11 foto artikel) dan `.env` di hosting; salinan di luar GitHub (artifact hanya 14 hari).
 - `backup-harian.yml` menggantikan jadwal VPS untuk dump produksi pukul 02.00 WIB dan mendukung pemicu manual.
   `infra/scripts/pg-dump-custom.sh` dipakai bersama dengan `backup-drill.sh` untuk format custom PostgreSQL 17.
 - Dump dienkripsi dengan age sebelum diunggah sebagai artifact 14 hari pada repo publik. URL koneksi berasal dari
@@ -58,7 +63,7 @@ Rincian perubahan:
 - [Run manual production](https://github.com/morrispes5/RT-05-TAKEDA/actions/runs/48937331992) lulus pada 12 Desember
   2026. GitHub mencatat satu artifact `rt05-neon-48937331992-1` dengan retensi 14 hari. Checksum ZIP cocok dan isinya
   satu berkas `rt05.dump.age` dengan header age v1. `pg_restore --list` membaca arsip custom sebelum enkripsi.
-  Eksekusi terjadwal dan pemulihan ke database cadangan belum diverifikasi.
+  Eksekusi terjadwal dan pemulihannya terverifikasi 23 Des (lihat atas).
 
 ## Review keamanan + bug backend, pengaman hapus permanen (ADR61) — Senin 16 November 2026
 
