@@ -22,7 +22,7 @@ class SecurityHeadersTest extends TestCase
     /** Audit M16: area pengurus (CMS) memakai CSP ketat; halaman publik tidak berubah. */
     public function test_cms_has_strict_content_security_policy(): void
     {
-        foreach (['/pengurus', '/pengurus/masuk', '/pengurus/artikel/editor'] as $path) {
+        foreach (['/pengurus', '/pengurus/masuk', '/pengurus/artikel/editor', '/pengurus/iuran'] as $path) {
             $csp = $this->get($path)->assertOk()->headers->get('Content-Security-Policy');
             $this->assertStringContainsString("script-src 'self'", $csp);
             $this->assertStringContainsString("frame-ancestors 'none'", $csp);

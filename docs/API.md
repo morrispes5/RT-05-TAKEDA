@@ -53,6 +53,11 @@ status selesai historis tanpa pembayaran tetap historis, tidak dibuatkan transak
 
 Iuran wajib semua rumah aktif: GET `/admin/dues-obligations` (ADR63): tarif umum, lalu per rumah mode umum/khusus, nominal
 bulan berjalan, alasan, dan perubahan berikutnya.
+Buku setahun (ADR64): GET `/admin/dues-book?tahun=&ekspor=1` memuat semua rumah aktif dengan 12 bulan, pembayaran, kas, dan tutup
+buku. `ekspor=1` mencatat unduhan Excel di audit. POST `/admin/dues-payments/batch` mencatat banyak rumah dalam satu transaksi; tiap
+baris membawa `sisa` yang dilihat pengurus (beda → 409 `FINANCE_PREVIEW_STALE`) dan `lebih` bila ada kelebihan yang perlu dipilih.
+POST `/admin/dues-payments/batch-reverse` membatalkan beberapa sekaligus. POST `/admin/year-closings` menutup tahun yang sudah lewat;
+uang bertanggal tahun tertutup ditolak 409 `BOOK_YEAR_CLOSED` sampai POST `/admin/year-closings/{id}/reopen` dengan alasan.
 Tarif rumah: GET/POST `/admin/houses/{id}/dues-rates`; nominal null berarti kembali tarif umum. POST untuk bulan yang sudah
 punya versi aktif menggantikan versi itu; riwayat lama tetap tersimpan.
 Tarif/pembayaran/penggunaan titipan/keringanan/penyesuaian/kas memiliki aksi koreksi beralasan yang membalik asal

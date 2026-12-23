@@ -117,7 +117,7 @@ function baris(h) {
         el('td.u', {}, buka ? el('input.uang', { type: 'text', inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'next', value: d?.n ? rb(d.n) : '', 'data-f': 'u' + h.id, 'aria-label': `Uang ${h.kode}` })
             : b && b.terbayar + b.sumbangan > 0 ? el('span', {}, rb(b.terbayar + b.sumbangan)) : ''),
         el('td.h', {}, kataHasil(h)),
-        el('td.w', {}, ditagih(h, S.m) || h.tagihan_aktif ? el('span', { kelas: wajib === buku.tarif_umum ? '' : 'beda' }, rb(wajib)) : ''),
+        el('td.w', {}, ditagih(h, S.m) || h.tagihan_aktif ? [el('span', { kelas: wajib === buku.tarif_umum ? '' : 'beda' }, rb(wajib)), h.berikutnya && el('small', {}, `${BLN[h.berikutnya.mulai_periode.slice(5) - 1]} ${rb(h.berikutnya.nominal ?? buku.tarif_umum)}`)] : ''),
         el('td.p', {}, el('button.bulat', { type: 'button', 'data-f': 'p' + h.id, 'aria-label': `Buka ${h.kode}`, onclick: () => bukaLaci(h) }, ikon('kanan'))));
 }
 function gambarJalan() {
@@ -474,7 +474,7 @@ async function mulai() {
     try {
         const saya = await api.saya();
         if (saya.peran !== 'pengurus') throw Object.assign(new Error('Khusus pengurus.'), { status: 403 });
-        document.querySelectorAll('[data-khusus-pengurus]').forEach(e => e.removeAttribute('hidden'));
+        document.querySelectorAll('[data-khusus-pengurus],[data-air-bersih-ksm]').forEach(e => e.removeAttribute('hidden'));
         if (!demo) ganti(akar.querySelector('[data-akun]'), el('span', {}, saya.nama || saya.email), el('button', { type: 'button', onclick: async () => { try { await api.keluar(); } catch { /* sesi sudah berakhir */ } sessionStorage.removeItem(LACI_DRAF); location.href = '/pengurus/masuk'; } }, 'Keluar'));
         pulihkanDraf(); await muat(); S.m = bulanTerakhir(); S.tgl = buku.hari_ini;
     } catch (e) {

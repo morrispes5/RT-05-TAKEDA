@@ -98,6 +98,7 @@
 .iuran td.r span { color:var(--m); }
 .iuran .w { width:130px; } .iuran td.w { color:var(--m); }
 .iuran td.w .beda { padding:5px 12px; margin-right:-12px; border-radius:12px; background:var(--p); color:var(--d); font-weight:600; }
+.iuran td.w small { display:block; font-size:14px; line-height:1.3; color:var(--b); font-weight:500; }
 .iuran .u { width:150px; } .iuran td.u { font-weight:600; font-size:17px; } .iuran td.u span { padding-right:17px; } .iuran th.u { padding-right:17px; }
 .iuran td.h { padding-left:24px; text-align:left; }
 .iuran .p { width:72px; } .iuran td.p { color:var(--m); }

@@ -19,7 +19,7 @@ Kode BR dipakai pada API, tes, issue, dan kriteria milestone. Bagian A mempertah
 
 | ID | Aturan |
 | --- | --- |
-| BR01 | Website profil publik tanpa akun; layanan warga pada mobile |
+| BR01 | Website profil publik tanpa akun; layanan warga pada mobile. Pengurus mengelola konten dan mencatat iuran lewat `/pengurus` (ADR64) |
 | BR02 | Pengurus web hanya CMS Artikel/Dokumentasi; administrasi lainnya pada mobile |
 | BR03 | Warga mendaftar dengan email/password dan token RT 6 digit |
 | BR04 | Token acak dapat dilihat/disalin admin; rotasi manual dan mingguan |

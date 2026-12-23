@@ -33,6 +33,7 @@ jobs:
       - run: npm ci
       - run: npm run build:preview
       - run: php artisan test
+      - run: node --test tests/js/*.test.mjs
       - run: php vendor/bin/pint --test
       - run: git diff --exit-code -- preview
       - run: npx playwright install --with-deps chromium

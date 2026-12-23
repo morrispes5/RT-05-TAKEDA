@@ -1,5 +1,18 @@
 # Progress — RT05 TAKEDA
 
+## Tab Iuran di area pengurus (ADR64) — Rabu 23 Desember 2026
+
+Permintaan pemilik 23 Des ("langsung aja bikinin webnya", "tambahin lagi iuran", "langsung aja pakai bisnet"). Branch
+`codex/m18-admin-iuran-web`.
+
+- **API:** `GET /admin/dues-book`, `POST /admin/dues-payments/batch`, `POST /admin/dues-payments/batch-reverse`,
+  `POST /admin/year-closings`, `POST /admin/year-closings/{id}/reopen`; tabel `tutup_buku` + trigger pengunci tahun
+  (migrasi `2026_12_23_000100_m18_tutup_buku`).
+- **Website:** `resources/js/iuran/`, `resources/css/iuran.css`, `pengurus-iuran.blade.php`, menu bersama
+  `partials/pengurus-nav.blade.php`. Pratinjau statis memakai rumah fiktif.
+- **Belum dipasang di production.** Deploy butuh: titik pulih Neon, migrasi di atas saja (`--path`; migrasi ADR61 punya jadwal
+  sendiri), grant tabel baru untuk role runtime, buang cache rute API dan cache web, lalu login cPanel oleh pemilik.
+
 ## Iuran wajib per rumah (ADR63) — Selasa 22 Desember 2026
 
 Permintaan Pak RT lewat pemilik; rilis atas perintah "Gas rilis" dan "lu rilis aja" (22 Des).
